@@ -81,6 +81,20 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
         </div>
       </section>
 
+      {o.why && (
+        <section className="ow-why" aria-labelledby="why-title">
+          <h2 id="why-title" className="ow-section-title"><span>Why this works</span></h2>
+          <p>{o.why}</p>
+          {o.source && (
+            <p className="ow-source">
+              <span className={o.source.verified ? "ow-badge" : "ow-badge warn"}>{o.source.verified ? "Checked" : "Not yet checked"}</span>
+              {o.source.text}
+              {o.source.checked && <> · {new Date(o.source.checked + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</>}
+            </p>
+          )}
+        </section>
+      )}
+
       {o.code === "F1" && o.status === "identified" && salary > 0 && (
         <section className="ow-card">
           <div className="ow-stat">

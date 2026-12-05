@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 167 client + 24 server, passing |
+| Unit and property tests | 172 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -306,6 +306,29 @@ the user's own moves.
   event and checks for one event, one summary and no stray CR.
 - **Not built:** push reminders. They still need a native shell or a web-push service; the
   calendar file covers the same need for now.
+
+## "Why this works" and visible sources
+
+From the positioning research: young people already get money help from social media and AI,
+so Owed has to beat a generic tip, not an advisor.
+
+- **Why this works.** Every move now opens with the idea behind it, in at most three plain
+  sentences, next to the user's own number: why the match is part of your pay, why card
+  interest compounds, why the state holds unclaimed money. Tests keep the text general (no
+  products, no "buy" or "sell", no "you should") and short.
+- **Sources on the move.** Where an official rule backs the number or the steps, it's shown
+  under the explanation with a badge:
+  - **"Checked" with a date** for those read from the official text: the EITC, education
+    credits, Saver's Credit and forgotten-money sources.
+  - **"Not yet checked"** for those this session couldn't reach. These are the Treasury-bill
+    benchmark, the Fair Credit Billing Act (card disputes), Regulation E §1005.17 (overdraft
+    opt-in) and SECURE 2.0 §110 (student-loan match).
+
+  Moves based only on the user's own figures, like their match formula or balances, show none.
+- **To verify by hand:** the three legal citations marked "Not yet checked". The rules are
+  well established, but nobody has read the text from here.
+- **Checked.** axe on every move screen walked; it caught a contrast failure on the "Not yet
+  checked" label, now fixed.
 
 ## Suggested next steps
 

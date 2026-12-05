@@ -322,3 +322,9 @@ a.ow-btn { text-decoration: none; }
 .ow-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .ow-link-block { display: flex; flex-direction: column; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .ow-link-block .ow-row { border-bottom: 0; padding: 0; }
+
+/* Why this works */
+.ow-why { display: flex; flex-direction: column; gap: 8px; }
+.ow-why h2.ow-section-title { margin: 0; font-size: 14px; font-weight: 400; }
+.ow-why p { margin: 0; line-height: 1.5; color: var(--soft); }
+.ow-why .ow-source { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }

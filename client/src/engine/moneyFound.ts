@@ -9,6 +9,7 @@ import {
   STANDARD_DEDUCTION_2026,
   TBILL_3M,
 } from "./reference";
+import { SOURCES, WHY, type Source } from "./explain";
 import { daysSinceLastFee } from "./spending";
 import { estimatedAgi, f12, f13, taxFloor, withholdingInfo } from "./taxMoves";
 import { forgottenOpportunities, forgottenSearches, type ForgottenSearch } from "./forgotten";
@@ -52,6 +53,10 @@ export interface Opportunity {
   steps: string[];
   /** Every assumption behind the amount, shown on tap. */
   assumptions: string[];
+  /** The idea behind the move, in plain words (explain.ts). */
+  why?: string;
+  /** The official rule behind it, if any. */
+  source?: Source;
   /** Guardrail class from GUARDRAILS.md / PRODUCT_SPEC §2. */
   guardrail: string;
   status: FoundStatus;
@@ -663,10 +668,11 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
     warnings.push("Saver's Credit figures are for an old tax year.");
   if (Number(today.slice(0, 4)) > EITC_2026.value.taxYear + 1) warnings.push("Earned Income Tax Credit figures are for an old tax year.");
 
+  const explained = (xs: Opportunity[]) => xs.map((o) => ({ ...o, why: o.why ?? WHY[o.code], source: o.source ?? SOURCES[o.code] }));
   return {
-    open,
-    captured: counting,
-    dismissed,
+    open: explained(open),
+    captured: explained(counting),
+    dismissed: explained(dismissed),
     totals: {
       foundYearly: yearly(open) + yearly(counting),
       capturedYearly: yearly(counting),
