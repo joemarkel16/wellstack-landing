@@ -192,6 +192,12 @@ export interface FeeSummary {
   asOf: string;
   windowDays: number;
   items: { kind: FeeKind; count: number; total: number; latestAmount: number; lastDate: string }[];
+  /**
+   * Average monthly spending in the window, money out excluding transfers between the user's own
+   * accounts (so a card payment isn't counted on top of the card's purchases). Only ever offered
+   * as a suggestion the user confirms.
+   */
+  spendMonthly?: number;
 }
 
 export type FoundStatus = "identified" | "captured" | "dismissed";

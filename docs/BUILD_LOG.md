@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 164 client + 24 server, passing |
+| Unit and property tests | 166 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -259,6 +259,15 @@ The last item from the "more value" list.
   - A Chromium walk through Accounts, Home, Recurring charges, the still-charging move and the
     fees move: axe found no violations and there were no page errors.
   - THREAT_MODEL T8 and PROTOCOL §12 cover transactions.
+
+### Spending, suggested from transactions
+
+The payoff move (F3) needs monthly spending, and that question was the most common blocker.
+With transactions shared, the question offers "Use $2,436 a month, from your transactions":
+money out averaged over the window, without transfers, so a card payment isn't counted on top
+of the card's purchases. It's a suggestion the user taps, never filled in silently. Checked in
+Chromium on a fresh account (onboarding, card and bank connected, both shared): one tap
+answered the question and the card payoff move appeared. axe found no violations.
 
 ## Money calendar
 

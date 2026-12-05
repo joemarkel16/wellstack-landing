@@ -176,3 +176,18 @@ describe("merging into the vault", () => {
     expect(again.fees).toEqual(m.fees);
   });
 });
+
+describe("spending estimate", () => {
+  it("averages money out over the window, without transfers or pay", () => {
+    const txns = sample();
+    const out = -txns.filter((t) => t.amount < 0 && t.category !== "transfer").reduce((s, t) => s + t.amount, 0);
+    const f = summarizeFees(txns, "L1", "2026-12-05T08:00:00Z", 120);
+    expect(f.spendMonthly).toBe(Math.round((out / 120) * (365.25 / 12)));
+    expect(f.spendMonthly).toBeGreaterThan(1250); // rent alone is 1,250
+  });
+  it("is offered only when transactions are shared", async () => {
+    const { spendingFromTransactions } = await import("./spending");
+    expect(spendingFromTransactions(emptyProfile())).toBeUndefined();
+    expect(spendingFromTransactions(merged())).toBeGreaterThan(0);
+  });
+});

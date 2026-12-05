@@ -115,7 +115,15 @@ export function summarizeFees(txns: Transaction[], linkId: string, asOf: string,
       lastDate: sorted[sorted.length - 1].date,
     };
   });
-  return { linkId, asOf, windowDays, items };
+  const out = txns.filter((t) => t.amount < 0 && t.category !== "transfer" && t.category !== "income");
+  const spendMonthly = Math.round((-out.reduce((s, t) => s + t.amount, 0) / windowDays) * (365.25 / 12));
+  return { linkId, asOf, windowDays, items, ...(out.length ? { spendMonthly } : {}) };
+}
+
+/** Spending across every link that shares transactions, for the "what do you spend" question. */
+export function spendingFromTransactions(p: Profile): number | undefined {
+  const xs = p.fees.map((f) => f.spendMonthly).filter((n): n is number => typeof n === "number" && n > 0);
+  return xs.length ? xs.reduce((a, b) => a + b, 0) : undefined;
 }
 
 /** Days of grace after a cancellation before a charge counts as "still charging" (posting lag). */

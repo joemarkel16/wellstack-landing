@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { Question } from "../engine/moneyFound";
+import { spendingFromTransactions } from "../engine/spending";
 import { uid, type Benefits, type Profile } from "../engine/types";
 import type { Model } from "./model";
 
@@ -113,6 +114,11 @@ export function Answer({ q, m }: { q: Question; m: Model }) {
   return (
     <form className="ow-answer" onSubmit={save}>
       <label htmlFor={id}>{q.prompt}</label>
+      {q.code === "F3" && spendingFromTransactions(m.profile) !== undefined && (
+        <button className="ow-btn ghost sm" type="button" style={{ alignSelf: "flex-start" }} onClick={() => update(spec.apply(spendingFromTransactions(m.profile)!, q))}>
+          Use ${spendingFromTransactions(m.profile)!.toLocaleString("en-US")} a month, from your transactions
+        </button>
+      )}
       <div style={{ display: "flex", gap: 8 }}>
         <input id={id} className="ow-input" style={{ height: 44, fontSize: 17 }} inputMode="decimal" placeholder={spec.placeholder} aria-label={spec.label} value={v} onChange={(e) => setV(e.target.value)} />
         <button className="ow-btn sm" type="submit" disabled={!ok}>Save</button>
