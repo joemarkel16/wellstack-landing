@@ -60,6 +60,10 @@ export interface Score {
   medianOneTime: number;
   shareCapturing: number;
   medianCapturedYearly: number;
+  /** Per participant: yearly + one-time money on rows marked found_again_next_year = Y. */
+  medianFoundAgain: number;
+  /** Rows that applied but have no found_again_next_year answer. */
+  foundAgainUnanswered: number;
   wouldPay: { yes: number; answered: number };
   byMove: { code: string; participants: number; yearly: number; oneTime: number }[];
   bars: { name: string; value: string; bar: string; met: boolean | null }[];
@@ -131,6 +135,10 @@ export function score(rows: Record<string, string>[]): Score {
       oneTime: c.reduce((s, r) => s + num(r["one_time_usd"]), 0),
       capturedAny: captured.length > 0,
       capturedYearly: captured.reduce((s, r) => s + num(r["captured_usd_per_yr"]), 0),
+      foundAgain: c
+        .filter((r) => yes(r["found_again_next_year(Y/N)"]))
+        .reduce((s, r) => s + num(r["identified_usd_per_yr"]) + num(r["one_time_usd"]), 0),
+      unanswered: c.filter((r) => !/^[yn]/i.test(r["found_again_next_year(Y/N)"] ?? "")).length,
       pay,
     };
   });
@@ -151,6 +159,8 @@ export function score(rows: Record<string, string>[]): Score {
     medianOneTime: median(per.map((p) => p.oneTime)),
     shareCapturing: per.length ? per.filter((p) => p.capturedAny).length / per.length : 0,
     medianCapturedYearly: median(per.map((p) => p.capturedYearly)),
+    medianFoundAgain: median(per.map((p) => p.foundAgain)),
+    foundAgainUnanswered: per.reduce((s, p) => s + p.unanswered, 0),
     wouldPay: { yes: answered.filter((p) => yes(p.pay)).length, answered: answered.length },
     byMove: [...moves]
       .map(([c, m]) => ({ code: c, participants: m.participants.size, yearly: m.yearly, oneTime: m.oneTime }))
@@ -165,6 +175,7 @@ export function score(rows: Record<string, string>[]): Score {
       { name: "Median identified $/yr", value: usd(s.medianYearly), bar: "≥ $300", met: none ? null : s.medianYearly >= 300 },
       { name: "Share capturing ≥ 1 item in 30 days", value: pct(s.shareCapturing), bar: "≥ 50%", met: none ? null : s.shareCapturing >= 0.5 },
       { name: "Median captured $/yr", value: usd(s.medianCapturedYearly), bar: "report", met: null },
+      { name: "Median found again next year", value: usd(s.medianFoundAgain), bar: "report; compare with the $79 renewal", met: null },
       { name: "Would pay $79/yr (yes, of all participants)", value: `${s.wouldPay.yes} of ${s.participants} (${pct(payShare)})`, bar: "≥ 30%", met: none ? null : payShare >= 0.3 },
     ],
   };
@@ -182,6 +193,7 @@ export function format(s: Score): string {
     "|---|---|---|---|",
     ...s.bars.map((b) => `| ${b.name} | ${b.value} | ${b.bar} | ${mark(b.met)} |`),
     `| Median one-time identified | ${usd(s.medianOneTime)} | report | – |`,
+    ...(s.foundAgainUnanswered ? ["", `found_again_next_year is blank on ${s.foundAgainUnanswered} counted rows: the next-year median is too low until they're answered.`] : []),
     "",
     "| Move | Participants | Yearly | One-time |",
     "|---|---|---|---|",

@@ -1,5 +1,8 @@
 # Questions for counsel
 
+Start with [COUNSEL_BRIEF.md](COUNSEL_BRIEF.md): current facts, and the four questions to ask
+first (C13, C1–C3, C12, C11).
+
 Context: [REGULATORY_MEMO.md](../REGULATORY_MEMO.md) (facts, sources, every output phrase classified in
 [copy-inventory.csv](copy-inventory.csv)). Each question says what we'd do with the answer.
 The 11 phrases marked **COUNSEL** in the inventory map to M1–M8 in the memo.
@@ -56,6 +59,19 @@ band. Owed is paid by no fund or broker.
 - Does naming tickers at all change the answer to C1, compared with describing fund types?
 - What would a version that does filter by age require (registration as an adviser, state
   registration, Form ADV, fiduciary duty, books and records under C9)?
+
+**C12. Shared employer plan facts.** Users could opt in to share facts about their employer's
+plan (match formula, vesting, HSA deposit, student-loan match), stored apart from their
+encrypted data and never linked to them. Is that personal information under state privacy laws
+or the Safeguards Rule? What design keeps it that way (no account link, minimum employer size,
+no timestamps)? Does it affect the "we can't read your finances" claims (C10)?
+*Use:* decides whether the employer-plan database, Owed's likeliest moat, can be built.
+
+**C13. Paid concierge sessions ($29).** A person runs Owed with one participant for 45 minutes,
+for a refundable fee (details: COUNSEL_BRIEF.md, P1; CONCIERGE_AUDIT.md). Is that investment
+advice for compensation, or state-regulated planning or credit counseling? Does it change if
+it's free, or if the facilitator only operates the app? What consent and disclaimer text?
+*Use:* needed before the first session.
 
 ## FTC Safeguards Rule and FTC Act §5
 

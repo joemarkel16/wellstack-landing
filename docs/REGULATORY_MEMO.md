@@ -23,6 +23,9 @@ Not retrieved (cited for counsel to check):
 
 ## 2. Facts that matter
 
+> **Out of date (December 2026):** written for an earlier version. Current facts and the
+> corrections are in [COUNSEL_BRIEF.md](review/COUNSEL_BRIEF.md).
+
 1. **Inputs.** The user types in income, spending, balances, debts, retirement-plan contribution
    and match percentages, a stock percentage, and retirement goals. No account links.
 2. **Outputs.** An ordered list of steps with dollar amounts. Topics: cash flow, emergency fund,

@@ -1,0 +1,1 @@
+employer,industry,size_band(<100/100-1k/1k-10k/10k+),plan_type(401k/403b/457/none),match_formula,match_max_pct_of_pay,true_up(Y/N/unknown),vesting,auto_enroll_default_pct,student_loan_match(Y/N/unknown),hsa_employer_deposit_usd_per_yr,fsa_offered(Y/N/unknown),where_found,minutes_to_find,found_without_hr(Y/N),plan_year,notes

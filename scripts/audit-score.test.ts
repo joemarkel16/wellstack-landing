@@ -4,9 +4,9 @@ import { test } from "node:test";
 import { parseCsv, parseQuestions, score } from "./audit-score";
 
 const H =
-  "participant_id,session_date,opportunity_id,applies(Y/N),inputs_summary,identified_usd_per_yr,one_time_usd,effort(5min/1hr/weekend),confidence(high/med/low),assumption_notes,planned_this_week(Y/N),followup_date,captured(Y/N),captured_usd_per_yr,would_pay_79(Y/N/price),comments,questions_asked";
-const row = (id: string, code: string, applies: string, yearly = "", oneTime = "", captured = "", capturedYearly = "", pay = "", notes = "", questions = "") =>
-  [id, "", code, applies, "", yearly, oneTime, "", "", notes, "", "", captured, capturedYearly, pay, "", questions].join(",");
+  "participant_id,session_date,opportunity_id,applies(Y/N),inputs_summary,identified_usd_per_yr,one_time_usd,effort(5min/1hr/weekend),confidence(high/med/low),assumption_notes,planned_this_week(Y/N),followup_date,captured(Y/N),captured_usd_per_yr,would_pay_79(Y/N/price),comments,questions_asked,found_again_next_year(Y/N)";
+const row = (id: string, code: string, applies: string, yearly = "", oneTime = "", captured = "", capturedYearly = "", pay = "", notes = "", questions = "", again = "") =>
+  [id, "", code, applies, "", yearly, oneTime, "", "", notes, "", "", captured, capturedYearly, pay, "", questions, again].join(",");
 
 test("parses quoted commas, quotes and line breaks", () => {
   const rows = parseCsv(`a,b\n"x, ""y""\nz",2\n`);
@@ -34,7 +34,7 @@ test("scores medians, capture share and moves, keeping yearly and one-time apart
   assert.deepEqual(s.wouldPay, { yes: 1, answered: 3 });
   assert.deepEqual(s.byMove.map((m) => m.code), ["F12", "F1", "F3", "F2"]);
   assert.equal(s.bars[0].met, true);
-  assert.equal(s.bars[3].met, true); // 1 of 3 = 33%
+  assert.equal(s.bars.find((b) => b.name.startsWith("Would pay"))?.met, true); // 1 of 3 = 33%
 });
 
 test("an empty template scores nothing and claims nothing", () => {
@@ -78,4 +78,20 @@ test("tallies questions by kind and participant, and never counts Q rows as mone
   assert.deepEqual(s.questions.byKind.other, { questions: 1, participants: 1 });
   assert.deepEqual(s.questions.what, ["P01: should I buy a house?"]);
   assert.deepEqual(s.questions.untagged, ["P03: is this safe"]);
+});
+
+test("next-year money: yearly and one-time on rows marked Y, blanks reported", () => {
+  const csv = [
+    H,
+    row("P01", "F1", "Y", "960", "", "", "", "", "", "", "N"),
+    row("P01", "F6", "Y", "180", "", "", "", "", "", "", "Y"),
+    row("P01", "F12", "Y", "", "500", "", "", "", "", "", "Y"),
+    row("P02", "F2", "Y", "120", "", "", "", "", "", "", ""),
+    row("P03", "F3", "Y", "300", "", "", "", "", "", "", "N"),
+  ].join("\n");
+  const s = score(parseCsv(csv));
+  assert.equal(s.medianFoundAgain, 0); // 680, 0, 0
+  assert.equal(s.foundAgainUnanswered, 1);
+  const s2 = score(parseCsv([H, row("P01", "F6", "Y", "180", "", "", "", "", "", "", "Y"), row("P02", "F6", "Y", "60", "", "", "", "", "", "", "y")].join("\n")));
+  assert.equal(s2.medianFoundAgain, 120);
 });

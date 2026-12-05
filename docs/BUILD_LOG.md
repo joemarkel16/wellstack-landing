@@ -478,6 +478,25 @@ browser (`?preview=0` turns it off). Then You → Investing (preview).
 - **Checked.** 3 engine tests (200 client tests in total), including that every age sees the
   same funds. An axe check of the screen found no violations; no page errors.
 
+## Six-week plan: the audit kit, employer interviews, counsel brief
+
+The next milestone is evidence, not features. These are the parts that aren't recruiting.
+
+- **Year two.** New tracker column `found_again_next_year`: would this money show up again next
+  year without a new life event? The scorer reports the median per participant, to compare
+  with the $79 renewal. A 30-day follow-up question checks the facilitator's guess.
+- **Employer plan facts.** New sheet, `employer-plan-facts.csv`: one row per plan, no
+  participant ID. Match formula, vesting, HSA deposit, where it was found and **minutes to
+  find**. `scripts/plan-facts.ts` summarises it; this tests whether a shared plan database (the
+  likeliest moat) would save people real effort.
+- **Employer interviews.** EMPLOYER_INTERVIEWS.md: five conversations with people who run
+  benefits, with a go bar for testing the employer channel.
+- **Counsel brief.** COUNSEL_BRIEF.md: current facts (the regulatory memo's §2 is out of date)
+  and four questions first. New C13 asks whether the **$29 sessions themselves** are paid
+  advice; the audit guide now says not to take payment until that's answered. New C12 covers
+  sharing employer plan facts.
+- **Checked.** 9 script tests (4 new), including that blank minutes aren't counted as zero.
+
 ## Suggested next steps
 
 1. Run the concierge audit and interviews with the sample profile and the real app side by side.

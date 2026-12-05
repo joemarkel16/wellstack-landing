@@ -18,6 +18,11 @@ Do with 20 people, one at a time, what the product would do for them. (Updated D
 
 ## Before the sessions
 
+- **Get counsel's answer to P1 first** ([COUNSEL_BRIEF.md](../review/COUNSEL_BRIEF.md)): whether
+  a paid session with one person counts as advice for compensation, and what the consent text
+  should say. Recruiting can start meanwhile; don't take payment until it's answered.
+- **Run the employer interviews alongside** ([EMPLOYER_INTERVIEWS.md](EMPLOYER_INTERVIEWS.md)):
+  five conversations with people who run benefits.
 - **Recruit** with [AUDIT_RECRUITING.md](AUDIT_RECRUITING.md): screener, outreach messages
   and the mix to aim for.
 - **Practise** on the invented profiles in
@@ -35,6 +40,9 @@ what Owed shows for each move; if you disagree with Owed, record both and say wh
 
 1. **The four questions** (Owed's onboarding): pay, spending, accounts, debts.
 2. **F1 Match:** benefits portal. Contribution %, exact match formula (tiers), salary.
+   **Time it:** start a timer when they start looking for the plan facts (match, vesting,
+   student-loan match, HSA deposit) and stop it when you have them. Record the plan, not the
+   person, on a new row of [employer-plan-facts.csv](employer-plan-facts.csv); see below.
 3. **F11 Student-loan match:** does the plan match student loan payments? Ask HR or look in
    the plan's summary if they don't know.
 4. **F2 Idle cash:** balances and the rate each account pays. Owed compares with its dated
@@ -53,6 +61,18 @@ what Owed shows for each move; if you disagree with Owed, record both and say wh
 11. **F8 Earning power:** occupation and metro, compared with the BLS median. Shown only, never
     counted.
 12. **When to get a pro:** note any signal Owed shows and whether the participant agrees it fits.
+
+**For every move that applies, mark `found_again_next_year`.** Y if this money would show
+up again next year even after they act now, with no new life event, and they probably wouldn't
+catch it alone. Typical answers, but judge each case:
+
+| Usually Y | Usually N |
+|---|---|
+| Tax credits they stay eligible for (F4, F12, F13): claimed every year | The match once fixed (F1), unless a raise or new plan resets it |
+| New subscriptions, price rises and fees (F6, F14) | An HSA once opened (F5), forgotten money once claimed (F7) |
+| Idle cash, if rates move and balances grow (F2) | Job-change money (F15): it needs a new life event |
+
+This is the year-two question: whether there's enough left to justify renewing.
 
 **Throughout: write down every question the participant asks**, in their words, in
 `questions_asked`. Put it on the row of the move it's about; anything else goes on the
@@ -74,6 +94,9 @@ mark those in Owed (nothing else) so the follow-up can compare.
 ## 30-day follow-up (message + 10-minute call)
 
 - Which actions did they take? Record **captured $/yr** for each, confirmed by the participant.
+- "If Owed checked again in a year, what would you expect it to find?" Note the answer in
+  `comments`; correct `found_again_next_year` if they know something you didn't (a planned
+  raise, a move).
 - "Would you pay $79/yr for this to keep happening?" yes / no / price named.
 - What was confusing or felt like a sales pitch?
 
@@ -94,6 +117,29 @@ computes the measures below and the share by move; F8 rows are never counted.
 | Would pay $79/yr (yes) | ≥ 30% of participants |
 | Which opportunity carries the total | decides the order of PRODUCT_SPEC Phase 1 |
 | Questions by tag | decides whether any AI feature is built, and which (below) |
+
+**Next year's money decides the subscription.** The scorer reports the median, per
+participant, of money on rows marked `found_again_next_year` = Y. Compare it with the $79
+renewal: if it's well under that, people will cancel after year one even when year one goes
+well. Then the options are a one-time price for the audit, or the employer channel, where every
+new hire starts the cycle again.
+
+## Employer plan facts (the employer-database test)
+
+[employer-plan-facts.csv](employer-plan-facts.csv) records facts about **plans, not people**:
+one row per participant's employer plan, with **no participant ID**, so the sheet can't be
+joined back to anyone. If a participant's employer is so small that naming it identifies them,
+write the industry and size band and leave `employer` as "small employer".
+
+Record the match formula exactly as the plan states it, vesting, auto-enrolment default,
+student-loan match, the employer's HSA deposit, where it was found (benefits portal, summary
+plan description, HR), the minutes it took, and whether they found it without asking HR.
+
+Summarise with `npx tsx scripts/plan-facts.ts docs/strategy/employer-plan-facts.csv`. It
+reports employers seen more than once, median minutes to find and how many distinct formulas
+there are. It tests the moat idea: if the facts take long to find and employers repeat, a
+shared database (opt-in, plan facts only) saves the next person real effort. With 20
+participants, repeats will be rare; the minutes matter more.
 
 **Questions decide the AI question.** The scorer counts questions and participants per tag and
 lists every `what:` question verbatim.
