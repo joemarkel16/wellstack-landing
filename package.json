@@ -1,0 +1,18 @@
+{
+  "name": "wellstack",
+  "private": true,
+  "version": "0.1.0",
+  "description": "WellStack — an end-to-end encrypted personal financial advisory app",
+  "workspaces": ["server", "client"],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "test": "npm run test -w server && npm run test -w client",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  },
+  "engines": { "node": ">=20" }
+}
