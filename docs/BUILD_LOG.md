@@ -203,6 +203,9 @@ Rather than pick one, the copy now says "a small balance", and the number is gon
     Saver's Credit. A property test checks this.
 - **Withholding.** This is a note on Home, not a move. A refund is your own overpaid tax, so
   Owed explains it, links the IRS Tax Withholding Estimator, and never counts it.
+- **One-time money on its own line.** The Home headline is now yearly money only. One-time
+  money (tax credits, claimed unclaimed property, found 401(k)s) shows on its own line below it,
+  claimed and waiting, so a credit captured once no longer inflates "found every year".
 - **Filing comes first.** Both credit moves say to mark them done only once the return is
   filed: a 2026 credit can't be claimed until filing season opens.
 - **Checked.**

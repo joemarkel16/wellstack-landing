@@ -139,6 +139,8 @@
 .ow-legend b { color: var(--paper); font-weight: 600; }
 .ow-swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
 .ow-swatch.wait { background: var(--hatch); box-shadow: inset 0 0 0 1px rgba(239, 237, 228, 0.5); }
+.ow-onetime { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--soft); font-size: 13px; }
+.ow-onetime b { color: var(--paper); font-weight: 600; }
 
 /* ---------- cards ---------- */
 .ow-card {

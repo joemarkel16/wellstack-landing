@@ -11,14 +11,18 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
   const top = mf.open[0];
   const rest = mf.open.slice(1);
   const year = today.slice(0, 4);
-  const got = mf.totals.capturedYearly + mf.totals.capturedOneTime;
-  const waiting = mf.totals.waitingYearly + (mf.totals.foundOneTime - mf.totals.capturedOneTime);
+  // Yearly and one-time money are never added together (honesty rule 5): the headline is yearly.
+  const got = mf.totals.capturedYearly;
+  const waiting = mf.totals.waitingYearly;
   const total = got + waiting;
+  const oneGot = mf.totals.capturedOneTime;
+  const oneWaiting = mf.totals.foundOneTime - mf.totals.capturedOneTime;
   const recapMonth = lastRecapMonth(profile, today);
   const recap = recapMonth ? monthlyRecap(profile, mf, recapMonth) : undefined;
   const empty = profile.accounts.length + profile.debts.length === 0 && profile.income.monthlyNet === 0;
   const r = rhythm(profile.found, today);
-  const segs = [...mf.captured.map((o) => ({ k: o.key, w: o.amount, got: true })), ...mf.open.map((o) => ({ k: o.key, w: o.amount, got: false }))];
+  const yearly = (xs: typeof mf.open) => xs.filter((o) => o.cadence === "yearly");
+  const segs = [...yearly(mf.captured).map((o) => ({ k: o.key, w: o.amount, got: true })), ...yearly(mf.open).map((o) => ({ k: o.key, w: o.amount, got: false }))];
 
   return (
     <>
@@ -40,8 +44,8 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
       )}
 
       <section className="ow-in" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <span className="ow-kicker">Found for you in {year}</span>
-        <span className="ow-hero tab" aria-label={`${fmt(total)} found`}>{fmt(total)}</span>
+        <span className="ow-kicker">Found for you in {year}, every year</span>
+        <span className="ow-hero tab" aria-label={`${fmt(total)} a year found`}>{fmt(total)}</span>
         <div className="ow-bar" role="img" aria-label={`${fmt(got)} captured, ${fmt(waiting)} waiting`}>
           {segs.length ? segs.map((s) => <span key={s.k} className={s.got ? "got" : "wait"} style={{ flex: `${Math.max(s.w, 1)} 1 0` }} />) : <span className="empty" />}
         </div>
@@ -49,6 +53,16 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
           <span><i className="ow-swatch" /><span><b>{fmt(got)}</b> in your pocket</span></span>
           <span><i className="ow-swatch wait" /><span><b>{fmt(waiting)}</b> waiting</span></span>
         </div>
+        {oneGot + oneWaiting > 0 && (
+          <div className="ow-onetime tab">
+            <span>Plus one-time money</span>
+            <span>
+              {oneGot > 0 && <><b>{fmt(oneGot)}</b> claimed</>}
+              {oneGot > 0 && oneWaiting > 0 && " · "}
+              {oneWaiting > 0 && <><b>{fmt(oneWaiting)}</b> waiting</>}
+            </span>
+          </div>
+        )}
       </section>
 
       {empty && (
