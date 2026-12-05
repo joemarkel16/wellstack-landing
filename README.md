@@ -52,6 +52,7 @@ scripts/           fixture generators (RFC/NIST/numpy-financial), Damodaran data
 | [docs/ADVICE_EVIDENCE.md](docs/ADVICE_EVIDENCE.md) | Source, or "judgment call", for every advice rule; simulation method and results |
 | [docs/REGULATORY_MEMO.md](docs/REGULATORY_MEMO.md) | Advisers Act, SEC robo-adviser guidance and FTC Safeguards Rule, with every output phrase classified |
 | [docs/review/](docs/review) | Packets for outside reviewers: security audit, red team, CFP® blinded cases, counsel, usability |
+| [docs/strategy/](docs/strategy/STRATEGY.md) | Business strategy (draft): Money Found proposition, product spec, guardrails register, validation plan |
 | [docs/DEEPENING_REPORT.md](docs/DEEPENING_REPORT.md) | What changed in this revision and why, and what is still unverified |
 
 ## Features
