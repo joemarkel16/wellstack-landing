@@ -42,6 +42,21 @@ reason? Does local-only computation, with no operator involvement per user, chan
 - If we are found to be an adviser, would IM Guidance 2017-02's disclosure items (memo §5)
   need to be shown in the app rather than in documentation?
 
+**C11. Investing preview (demo only, `client/src/owed/Invest.tsx`).** Not shown to real users
+until answered. It shows (a) the fee the user's own funds charge, in dollars a year; (b) the
+target-date year that matches the user's stated retirement age; (c) a fixed list of ten widely
+held ETFs, the same funds for everyone, with the order of categories changed by the user's age
+band. Owed is paid by no fund or broker.
+- Is (a), stating what the user's own funds cost and that broad index funds often charge under
+  0.1%, advice "as to the value of securities"?
+- Is (b), naming the target-date vintage from the user's own retirement age, a recommendation?
+- Does ordering categories by age turn (c) into a personalised recommendation, even though the
+  funds never change and nothing says "buy"? Would a fixed order, the same for everyone, fall
+  within the publisher exclusion (C3)?
+- Does naming tickers at all change the answer to C1, compared with describing fund types?
+- What would a version that does filter by age require (registration as an adviser, state
+  registration, Form ADV, fiduciary duty, books and records under C9)?
+
 ## FTC Safeguards Rule and FTC Act §5
 
 **C6. Is the Secret Key a second factor?** Under 16 CFR 314.2(k), MFA means two of knowledge,

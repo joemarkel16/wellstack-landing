@@ -459,6 +459,25 @@ personalised advice. Instead, the audit records what people actually ask.
 - **Checked.** 3 new scorer tests (6 in total), including one that the shipped template still
   parses and scores nothing.
 
+## Investing preview (investor demo only)
+
+Built to show where Owed could go; not for real users until counsel answers C11 in
+COUNSEL_QUESTIONS.md. Off by default: open the app with `?preview=1` to turn it on for that
+browser (`?preview=0` turns it off). Then You → Investing (preview).
+
+- **What your funds cost.** For each investment account with holdings: balance × the funds'
+  expense ratio, in dollars a year. Facts about the user's own money.
+- **Funds named for your retirement year.** The target-date vintage nearest the year the user
+  reaches their stated retirement age, and what such a fund does. No provider named.
+- **Widely held ETFs.** Ten funds in five categories, the same funds for everyone; only the
+  order of categories follows the user's age band. That ordering is the part most likely to
+  count as a personal recommendation. Tickers and fees are **sample data, not checked**,
+  labelled on screen; the real version needs a licensed data feed.
+- **It breaks a promise on purpose.** The deck and the app say Owed "names no funds". The
+  preview is the one place that does, which is why it stays behind the flag.
+- **Checked.** 3 engine tests (200 client tests in total), including that every age sees the
+  same funds. An axe check of the screen found no violations; no page errors.
+
 ## Suggested next steps
 
 1. Run the concierge audit and interviews with the sample profile and the real app side by side.

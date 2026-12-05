@@ -351,3 +351,15 @@ a.ow-btn { text-decoration: none; }
 .ow-pro dd { margin: 0; }
 .ow-pro ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--soft); }
 .ow-cal-warn { background: #f2c9a8; }
+
+/* Investing preview */
+.ow-inv-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ow-inv-row .l { display: flex; flex-direction: column; gap: 2px; }
+.ow-inv-row small { color: var(--muted); font-size: 13px; }
+.ow-inv-row .r { text-align: right; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.ow-inv-cat { padding: 10px 0 6px; border-bottom: 1px solid var(--line); }
+.ow-inv-h { font-size: 16px; margin: 0 0 2px; }
+.ow-inv-cat p { margin: 0 0 6px; font-size: 14px; }
+.ow-inv-cat ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.ow-inv-cat li { display: flex; gap: 8px; align-items: baseline; }
+.ow-inv-fee { margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }

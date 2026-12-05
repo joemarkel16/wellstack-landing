@@ -6,6 +6,7 @@ import { SecurityCenter } from "../pages/SecurityCenter";
 import { useVault, type SaveState } from "../state/session";
 import type { Model } from "./model";
 import { Back, Ico } from "./ui";
+import { previewOn } from "./preview";
 import type { Go, Panel } from "./OwedApp";
 
 const SAVE: Record<SaveState, string> = {
@@ -47,6 +48,7 @@ export function You({ m, go, panel, accent, setAccent }: { m: Model; go: Go; pan
     { label: "Changing jobs", sub: "What to do before you leave and after you start", to: { name: "jobchange" } },
     { label: "Recurring charges", sub: "Subscriptions, price rises, charges after cancelling", to: { name: "subscriptions" } },
     { label: "When to get a pro", sub: "Where a person is worth more than an app", to: { name: "pro" } },
+    ...(previewOn() ? [{ label: "Investing (preview)", sub: "Demo only: fund fees, target-date year, widely held ETFs", to: { name: "invest" } as const }] : []),
     { label: "Your numbers", sub: "Pay, spending, benefits, balances", to: { name: "you", panel: "profile" } },
     { label: "Debt payoff planner", sub: "Avalanche or snowball, month by month", to: { name: "you", panel: "debt" } },
     { label: "Retirement planner", sub: "Simulated against history", to: { name: "you", panel: "retirement" } },
