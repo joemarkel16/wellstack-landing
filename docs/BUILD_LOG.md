@@ -544,3 +544,11 @@ point Pub. L. 119-149) and the eCFR API (title 12 as of 2026-12-02).
 3. Check missingmoney.com, the studentaid.gov pointer and the T-bill benchmark by hand.
 4. Lock-screen nudges (canvas board 9) need push notifications, which in turn need a native
    shell or a web-push service. They are not built.
+
+## Which idea would people use first
+
+Added a last step to the concierge session: after the top three actions, show five ideas
+(benefits decoder, offer comparison, do it with me, an assistant that uses your own numbers, a
+yearly recap) and ask which they'd open first. New tracker column `first_feature`; the scorer
+tallies it, lists missing and unrecognised answers, and has a test. Read it with the
+questions-by-tag count: together they decide what comes after the core.

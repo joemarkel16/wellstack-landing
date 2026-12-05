@@ -7,6 +7,9 @@
  * or other: (see CONCIERGE_AUDIT.md). The tally decides between a document reader (mostly
  * where:) and a chat feature (mostly what:).
  *
+ * And tallies `first_feature`: which of five ideas each participant would use first (one
+ * answer per participant, from any of their rows; see CONCIERGE_AUDIT.md).
+ *
  *   npx tsx scripts/audit-score.ts docs/strategy/concierge-audit-tracker.csv
  *
  * Only participants with at least one row that has applies = Y or N count; template rows that
@@ -68,6 +71,30 @@ export interface Score {
   byMove: { code: string; participants: number; yearly: number; oneTime: number }[];
   bars: { name: string; value: string; bar: string; met: boolean | null }[];
   questions: QuestionTally;
+  features: FeatureTally;
+}
+
+export const FEATURES = ["decoder", "compare", "doit", "assistant", "recap", "none"] as const;
+export type Feature = (typeof FEATURES)[number];
+export interface FeatureTally {
+  counts: Record<Feature, number>;
+  /** Participants scored who have no first_feature answer yet. */
+  unanswered: string[];
+  /** Answers that aren't one of the keys, listed so they can be fixed. */
+  unknown: string[];
+}
+
+export function tallyFeatures(started: [string, Record<string, string>[]][]): FeatureTally {
+  const counts = Object.fromEntries(FEATURES.map((f) => [f, 0])) as Record<Feature, number>;
+  const unanswered: string[] = [];
+  const unknown: string[] = [];
+  for (const [id, rs] of started) {
+    const v = rs.map((r) => (r["first_feature"] ?? "").trim().toLowerCase()).find(Boolean);
+    if (!v) unanswered.push(id);
+    else if ((FEATURES as readonly string[]).includes(v)) counts[v as Feature]++;
+    else unknown.push(`${id}: ${v}`);
+  }
+  return { counts, unanswered, unknown };
 }
 
 export const QUESTION_KINDS = ["where", "what", "move", "other"] as const;
@@ -171,6 +198,7 @@ export function score(rows: Record<string, string>[]): Score {
   return {
     ...s,
     questions: tallyQuestions(started),
+    features: tallyFeatures(started),
     bars: [
       { name: "Median identified $/yr", value: usd(s.medianYearly), bar: "≥ $300", met: none ? null : s.medianYearly >= 300 },
       { name: "Share capturing ≥ 1 item in 30 days", value: pct(s.shareCapturing), bar: "≥ 50%", met: none ? null : s.shareCapturing >= 0.5 },
@@ -206,6 +234,12 @@ export function format(s: Score): string {
     ...QUESTION_KINDS.map((k) => `| ${k} | ${s.questions.byKind[k].questions} | ${s.questions.byKind[k].participants} |`),
     ...(s.questions.what.length ? ["", "What-to-do questions (the scope of any chat feature):", ...s.questions.what.map((q) => `- ${q}`)] : []),
     ...(s.questions.untagged.length ? ["", "Untagged (counted as other; tag them):", ...s.questions.untagged.map((q) => `- ${q}`)] : []),
+    "",
+    "| Would use first | Participants |",
+    "|---|---|",
+    ...FEATURES.map((f) => `| ${f} | ${s.features.counts[f]} |`),
+    ...(s.features.unanswered.length ? ["", `No first_feature answer yet: ${s.features.unanswered.join(", ")}`] : []),
+    ...(s.features.unknown.length ? ["", "Unrecognised first_feature (use a key):", ...s.features.unknown.map((q) => `- ${q}`)] : []),
   ].join("\n");
 }
 

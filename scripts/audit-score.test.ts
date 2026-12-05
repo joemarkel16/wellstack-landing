@@ -4,9 +4,9 @@ import { test } from "node:test";
 import { parseCsv, parseQuestions, score } from "./audit-score";
 
 const H =
-  "participant_id,session_date,opportunity_id,applies(Y/N),inputs_summary,identified_usd_per_yr,one_time_usd,effort(5min/1hr/weekend),confidence(high/med/low),assumption_notes,planned_this_week(Y/N),followup_date,captured(Y/N),captured_usd_per_yr,would_pay_79(Y/N/price),comments,questions_asked,found_again_next_year(Y/N)";
-const row = (id: string, code: string, applies: string, yearly = "", oneTime = "", captured = "", capturedYearly = "", pay = "", notes = "", questions = "", again = "") =>
-  [id, "", code, applies, "", yearly, oneTime, "", "", notes, "", "", captured, capturedYearly, pay, "", questions, again].join(",");
+  "participant_id,session_date,opportunity_id,applies(Y/N),inputs_summary,identified_usd_per_yr,one_time_usd,effort(5min/1hr/weekend),confidence(high/med/low),assumption_notes,planned_this_week(Y/N),followup_date,captured(Y/N),captured_usd_per_yr,would_pay_79(Y/N/price),comments,questions_asked,found_again_next_year(Y/N),first_feature";
+const row = (id: string, code: string, applies: string, yearly = "", oneTime = "", captured = "", capturedYearly = "", pay = "", notes = "", questions = "", again = "", feature = "") =>
+  [id, "", code, applies, "", yearly, oneTime, "", "", notes, "", "", captured, capturedYearly, pay, "", questions, again, feature].join(",");
 
 test("parses quoted commas, quotes and line breaks", () => {
   const rows = parseCsv(`a,b\n"x, ""y""\nz",2\n`);
@@ -50,6 +50,25 @@ test("the shipped tracker template parses and scores nothing", async () => {
   const s = score(rows);
   assert.equal(s.participants, 0);
   assert.equal(s.questions.total, 0);
+  assert.ok(rows.every((r) => "first_feature" in r));
+});
+
+test("first_feature: one answer per participant, from any row; unknown and missing are listed", () => {
+  const csv = [
+    H,
+    row("P01", "F1", "Y", "100"),
+    row("P01", "Q", "", "", "", "", "", "", "", "", "", " Decoder "),
+    row("P02", "F2", "Y", "50", "", "", "", "", "", "", "", "assistant"),
+    row("P03", "F3", "Y", "10", "", "", "", "", "", "", "", "chatbot"),
+    row("P04", "F4", "Y", "10"),
+    row("P05", "F1", "", "", "", "", "", "", "", "", "", "recap"),
+  ].join("\n");
+  const f = score(parseCsv(csv)).features;
+  assert.equal(f.counts.decoder, 1);
+  assert.equal(f.counts.assistant, 1);
+  assert.equal(f.counts.recap, 0); // P05 never started
+  assert.deepEqual(f.unknown, ["P03: chatbot"]);
+  assert.deepEqual(f.unanswered, ["P04"]);
 });
 
 test("questions are split on semicolons and tagged; untagged ones count as other", () => {

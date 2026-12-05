@@ -91,6 +91,21 @@ what people ask unprompted.
 End with their top three actions, in their own words. Ask which they'll do this week, and
 mark those in Owed (nothing else) so the follow-up can compare.
 
+**Last, after the top three (so it can't steer them): which idea would they use first?**
+Show the five cards below, one line each, in a different order for each participant. Ask
+"Which of these would you open first, and why?" Record the key in `first_feature` on the
+participant's `Q` row, and the why in `comments`. `none` is a valid answer: record it.
+
+| Key | Card, as read aloud |
+|---|---|
+| `decoder` | Photograph your offer letter, pay stub or benefits guide; Owed reads it and fills in the numbers. |
+| `compare` | Compare two job offers on total pay: salary, match, HSA, vesting, bonus. |
+| `doit` | Do it with me: the exact HR email, form field or phone script for each move. |
+| `assistant` | Ask questions about your own numbers and moves, and get answers that use them. |
+| `recap` | A short story-style recap of what you found and kept this year, to keep or share. |
+
+This decides what to build after the core: it is not a vote on whether Owed is worth paying for.
+
 ## 30-day follow-up (message + 10-minute call)
 
 - Which actions did they take? Record **captured $/yr** for each, confirmed by the participant.
@@ -117,6 +132,7 @@ computes the measures below and the share by move; F8 rows are never counted.
 | Would pay $79/yr (yes) | ≥ 30% of participants |
 | Which opportunity carries the total | decides the order of PRODUCT_SPEC Phase 1 |
 | Questions by tag | decides whether any AI feature is built, and which (below) |
+| Would use first (`first_feature`) | decides what to build after the core; read it with the questions by tag |
 
 **Next year's money decides the subscription.** The scorer reports the median, per
 participant, of money on rows marked `found_again_next_year` = Y. Compare it with the $79
