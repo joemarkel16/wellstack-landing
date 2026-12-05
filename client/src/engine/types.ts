@@ -147,6 +147,14 @@ export interface Benefits {
   studentLoanMatch?: "yes" | "no" | "unknown";
   /** Enrolled in that program, so loan payments already earn the match. */
   studentLoanMatchEnrolled?: boolean;
+  /** EITC qualifying children (3 = three or more); undefined = not asked yet. */
+  qualifyingChildren?: 0 | 1 | 2 | 3;
+  /** Whether last year's return included the EITC. "yes" means it's already claimed. */
+  eitcLastYear?: "yes" | "no";
+  /** Tuition and required fees paid this tax year, dollars; 0 = none; undefined = not asked. */
+  educationPaid?: number;
+  /** The student is in their first four years of college, at least half-time (AOTC). */
+  educationFirstFour?: boolean;
 }
 
 export interface Recurring {

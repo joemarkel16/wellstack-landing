@@ -1,11 +1,15 @@
 import { cashFlow, HIGH_INTEREST_APR } from "./advisor";
-import { FORGOTTEN_SOURCES,
+import {
   BENCHMARK_MAX_AGE_DAYS,
   daysBetween,
+  EDUCATION_CREDITS,
+  EITC_2026,
+  FORGOTTEN_SOURCES,
   SAVERS_CREDIT_2026,
   STANDARD_DEDUCTION_2026,
   TBILL_3M,
 } from "./reference";
+import { estimatedAgi, f12, f13, taxFloor, withholdingInfo } from "./taxMoves";
 import { forgottenOpportunities, forgottenSearches, type ForgottenSearch } from "./forgotten";
 import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from "./types";
 
@@ -26,7 +30,10 @@ import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from 
  * advice (REGULATORY_MEMO, COUNSEL_QUESTIONS C2).
  */
 
-export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F11";
+export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F11" | "F12" | "F13";
+
+/** Items valued once rather than every year. */
+const ONE_TIME_CODES: OpportunityCode[] = ["F4", "F7", "F12", "F13"];
 
 export interface Opportunity {
   /** Stable key, matched against the Money Found log. */
@@ -61,7 +68,7 @@ export interface Question {
 }
 
 export interface InfoItem {
-  key: "fees" | "uninvested_cash" | "loan_plans";
+  key: "fees" | "uninvested_cash" | "loan_plans" | "withholding";
   title: string;
   amount: number;
   detail: string;
@@ -379,22 +386,18 @@ function f3(p: Profile, questions: Question[]): Opportunity | null {
 
 // ---------- F4: Saver's Credit ----------
 
-/** Conservative federal income tax estimate: everything above the standard deduction at 10%. */
-function taxFloor(agi: number, status: keyof typeof STANDARD_DEDUCTION_2026.value) {
-  return Math.max(0, agi - STANDARD_DEDUCTION_2026.value[status]) * 0.1;
-}
-
-function f4(p: Profile): Opportunity | null {
+/** `taxLeft`: the conservative income tax estimate not already used by another counted credit. */
+function f4(p: Profile, taxLeft: number): Opportunity | null {
   const b = p.benefits;
   if (b.studentOrDependent || p.about.age < 18) return null;
   const own = (p.retirement.contributionPct / 100) * p.income.grossAnnual + p.retirement.otherMonthly * 12;
   if (own <= 0) return null;
-  const agi = b.agi > 0 ? b.agi : Math.max(0, p.income.grossAnnual - (p.retirement.contributionPct / 100) * p.income.grossAnnual);
+  const agi = estimatedAgi(p);
   const band = SAVERS_CREDIT_2026.value.bands[b.filingStatus].find((x) => agi <= x.agiUpTo);
   if (!band) return null;
   // Only the user's own contributions are known, so a spouse's are never counted.
   const credit = band.rate * Math.min(own, SAVERS_CREDIT_2026.value.maxContributionPerPerson);
-  const amount = Math.min(credit, taxFloor(agi, b.filingStatus));
+  const amount = Math.min(credit, Math.max(0, taxLeft));
   if (amount < 1) return null;
   return {
     key: "F4",
@@ -411,7 +414,7 @@ function f4(p: Profile): Opportunity | null {
     assumptions: [
       `Income about ${dollars(agi)} (${b.agi > 0 ? "as you entered" : "salary minus 401(k) contributions"}), filing ${b.filingStatus.replace("_", " ")}.`,
       `Credit rate ${band.rate * 100}% on up to ${dollars(SAVERS_CREDIT_2026.value.maxContributionPerPerson)} of your contributions (${SAVERS_CREDIT_2026.source}).`,
-      "The credit can't exceed your income tax; we cap it at a low estimate of that tax.",
+      "The credit can't exceed your income tax; we cap it at a low estimate of that tax, less any other credit we count against it.",
       "General tax information, not tax advice.",
     ],
     guardrail: "Tax info: general and statutory only (G-9)",
@@ -514,8 +517,15 @@ function addDays(iso: string, days: number) {
  */
 export function moneyFound(p: Profile, today: string): MoneyFound {
   const questions: Question[] = [];
+  // Non-refundable credits share one tax estimate: education first, then the Saver's Credit
+  // (the order of Schedule 3). A dismissed education credit leaves the tax for the next one.
+  const education = f13(p, questions, taxFloor(p));
+  const educationDismissed = p.found.some((e) => e.key === "F13" && e.status === "dismissed");
+  const taxLeft = taxFloor(p) - (educationDismissed ? 0 : education.taxUsed);
   const detected = [
-    ...[f1(p), f11(p, questions), f2(p, questions), f3(p, questions), f4(p), f5(p, questions)].filter((o): o is Opportunity => !!o),
+    ...[f1(p), f11(p, questions), f2(p, questions), f3(p, questions), f4(p, taxLeft), f5(p, questions), f12(p, questions), education.o].filter(
+      (o): o is Opportunity => !!o,
+    ),
     ...forgottenOpportunities(p),
   ];
   const log = new Map(p.found.map((e) => [e.key, e]));
@@ -541,7 +551,7 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
       code: (e.key.split(":")[0] as OpportunityCode),
       title: TITLES[(e.key.split(":")[0] as OpportunityCode)] ?? e.key,
       amount: e.annual,
-      cadence: e.key.startsWith("F4") || e.key.startsWith("F7") ? "one_time" : "yearly",
+      cadence: ONE_TIME_CODES.includes(e.key.split(":")[0] as OpportunityCode) ? "one_time" : "yearly",
       effort: "5 minutes",
       confidence: "high",
       steps: [],
@@ -555,6 +565,9 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
   const counting = captured.filter((c) => !c.countsUntil || c.countsUntil > today);
 
   open.sort((a, b) => b.amount - a.amount);
+  // Questions about the bigger, yearly items first; the tax-return questions last.
+  const ask = (q: Question) => ["F12", "F13"].indexOf(q.code) + 1;
+  questions.sort((a, b) => ask(a) - ask(b));
   const yearly = (xs: Opportunity[]) => sum(xs.filter((x) => x.cadence === "yearly").map((x) => x.amount));
   const oneTime = (xs: Opportunity[]) => sum(xs.filter((x) => x.cadence === "one_time").map((x) => x.amount));
 
@@ -562,10 +575,11 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
   const age = daysBetween(TBILL_3M.asOf, today);
   if (age > BENCHMARK_MAX_AGE_DAYS) warnings.push(`The Treasury bill benchmark is ${age} days old.`);
   const forgottenInUse = p.forgotten.places.length + p.forgotten.employers.length > 0;
-  for (const d of [TBILL_3M, SAVERS_CREDIT_2026, STANDARD_DEDUCTION_2026, ...(forgottenInUse ? [FORGOTTEN_SOURCES] : [])])
+  for (const d of [TBILL_3M, SAVERS_CREDIT_2026, STANDARD_DEDUCTION_2026, EITC_2026, EDUCATION_CREDITS, ...(forgottenInUse ? [FORGOTTEN_SOURCES] : [])])
     if (d.retrieved === "secondary") warnings.push(`Unverified against the primary source: ${d.source}.`);
   if (Number(today.slice(0, 4)) > SAVERS_CREDIT_2026.value.taxYear + 1)
     warnings.push("Saver's Credit figures are for an old tax year.");
+  if (Number(today.slice(0, 4)) > EITC_2026.value.taxYear + 1) warnings.push("Earned Income Tax Credit figures are for an old tax year.");
 
   return {
     open,
@@ -580,7 +594,7 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
     },
     questions,
     searches: forgottenSearches(p, today),
-    info: [...investmentInfo(p), ...loanPlanInfo(p)],
+    info: [...investmentInfo(p), ...loanPlanInfo(p), ...withholdingInfo(p)],
     warnings,
   };
 }
@@ -606,6 +620,8 @@ const TITLES: Record<OpportunityCode, string> = {
   F6: "Cancelled a subscription",
   F7: "Found forgotten money",
   F11: "Enrolled in your student-loan match",
+  F12: "Claimed the Earned Income Tax Credit",
+  F13: "Claimed an education credit",
 };
 
 /** Log changes: mark an item captured or dismissed, or record it as identified. */

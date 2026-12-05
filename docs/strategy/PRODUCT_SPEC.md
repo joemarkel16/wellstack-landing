@@ -42,6 +42,9 @@ source. They must never be hard-coded.
 | F8 | **Earning power** | Gap between pay and the median for the user's occupation and metro (BLS wage data). **Shown, never added to Money Found**, because it's speculative | occupation, metro, salary | Earnings claims (G-8) |
 | F9 | Owned stuff: resale, renting out a car or spare room | Ranges with platform fees, insurance, wear and taxes shown. **Counted only once captured** | opt-in | Earnings claims (G-8); insurance (G-6) |
 | F11 | **Student-loan match** | Employer match earned by treating student loan payments as contributions (SECURE 2.0 §110). Shares one pool with F1, so F1 + F11 never exceed the missed match. Counted only after the user says the plan offers it; confirmed by enrolling | one question; student debts' minimums | M1 counsel (plan feature) |
+| F12 | **Earned Income Tax Credit** | 2026 EITC from Rev. Proc. 2025-32 §4.06 with the §32(b) rates; $50 IRS bands taken at the lower edge. Counted only when last year's return didn't include it (tax software usually claims it). Joint filers give household income first. Refundable, one-time | two or three questions: children, last year, household income if joint | G-9 tax info |
+| F13 | **Education credits** | American Opportunity (first four years) or Lifetime Learning, for one student, phased out at $80k–$90k ($160k–$180k joint). The non-refundable part shares one tax estimate with F4, education first, so the same tax is never counted twice | tuition paid; first four years | G-9 tax info |
+| — | **Withholding note** | A refund is the user's own overpaid tax: explained with a link to the IRS Tax Withholding Estimator, never counted | none | Safe |
 | F10 | Insurance re-shop | Generic "compare quotes" only. Names no carrier | — | Producer licensing (G-6) |
 
 ### Honesty rules for the Money Found number (non-negotiable; FTC substantiation, G-10)

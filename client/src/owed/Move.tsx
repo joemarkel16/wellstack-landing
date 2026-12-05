@@ -113,7 +113,7 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
         {o.status === "identified" && (
           <>
             <button className="ow-btn block" onClick={done}>
-              <Ico name="check" /> {o.key.startsWith("F7:state:") ? "I've claimed it" : o.key.startsWith("F7:plan:") ? "It's back in view" : o.code === "F11" ? "I've enrolled" : "I did this"}
+              <Ico name="check" /> {o.key.startsWith("F7:state:") ? "I've claimed it" : o.key.startsWith("F7:plan:") ? "It's back in view" : o.code === "F11" ? "I've enrolled" : o.code === "F12" || o.code === "F13" ? "I claimed it on my return" : "I did this"}
             </button>
             <button className="ow-btn ghost block" onClick={skip}>Not for me</button>
           </>

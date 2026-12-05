@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 120 client + 21 server, passing |
+| Unit and property tests | 137 client + 21 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -103,13 +103,10 @@ The E2E run covers:
 
 - **Sandbox only.** No real bank data provider is connected. A real one needs a contract, its
   security review, read-only scopes and a KMS-held `LINK_TOKEN_KEY`.
-- **Reference figures from secondary sources, not yet verified against the primary page:**
-  - 3-month T-bill benchmark: 4.2% as of 2026-11-06 (FRED).
-  - 2026 Saver's Credit bands: IRS Notice 2025-67.
-  - 2026 standard deduction: Rev. Proc. 2025-32.
-
-  `client/src/engine/reference.ts` marks all three as secondary, and the app says so under
-  "About these figures".
+- **Reference figures.** See "Figures checked" below. The 3-month T-bill benchmark (4.2% as of
+  2026-11-06, FRED) is still unverified: FRED isn't on the allowed hosts.
+  `client/src/engine/reference.ts` marks it secondary, and the app says so under "About these
+  figures".
 - **The streak counts only logged actions.** It is derived from when moves were marked done or
   set aside, so a week with nothing to act on still breaks it. Whether that feels fair is a
   question for interviews.
@@ -134,10 +131,7 @@ under You.
   the search itself: links open the official sites, and only what you record goes into the
   encrypted vault. The e2e checks that state names and amounts never reach the server in
   plaintext.
-- **Not verified:** this session's network blocks missingmoney.com, unclaimed.org,
-  lostandfound.dol.gov and dol.gov. The three URLs and the $7,000 cash-out limit (SECURE 2.0
-  §304) are from my knowledge, so `reference.ts` marks them secondary, and the app lists them
-  under "About these figures" once you use the feature. Check them before launch.
+- **Verification:** see "Figures checked" below. Only missingmoney.com is still unverified.
 
 ## Student loans (F11, plus a pointer)
 
@@ -159,10 +153,70 @@ under You.
   - A latent bug read the item code from the key's first two characters, so F11 would have been
     filed as F1.
 
+## Figures checked (after you widened the network)
+
+Read from the primary source on 2026-12-05:
+
+| Figure | Source | Result |
+|---|---|---|
+| 2026 standard deduction | Rev. Proc. 2025-32 §4.14 | matches: $16,100 / $32,200 / $24,150 |
+| 2026 Saver's Credit AGI limits | Notice 2025-67 | all nine limits match |
+| 2026 EITC table | Rev. Proc. 2025-32 §4.06 | added; a test checks the §32(b) rates reproduce it |
+| EITC age rule, qualifying child | irs.gov EITC pages | 25 to 64 without a child |
+| Education credits | irs.gov comparison page, Publication 970 | $2,500 / 40% refundable; $2,000; $80k–$90k ($160k–$180k joint) |
+| Retirement Savings Lost and Found | lostandfound.dol.gov | correct site (sign-in through Login.gov) |
+| State unclaimed property directory | unclaimed.org | correct site (NAUPA) |
+
+Still open:
+
+- **missingmoney.com** blocks automated requests, so check it by hand in a browser.
+- **studentaid.gov** drops automated connections, so the Loan Simulator pointer is still
+  unchecked.
+- **The 3-month T-bill benchmark** is still unverified, because FRED isn't an allowed host.
+
+**Changed because of the check:** the forgotten-money copy said a plan can cash out a balance
+"under $7,000". That's the SECURE 2.0 §304 figure, but the IRS's own page still says $5,000.
+Rather than pick one, the copy now says "a small balance", and the number is gone from the code.
+
+## Tax moves (F12, F13, and a withholding note)
+
+- **Earned Income Tax Credit (F12).**
+  - **Inputs.** Up to three questions, asked in place: how many children lived with you,
+    whether last year's return had the credit, and household income if you file jointly
+    (a spouse's pay can't be guessed).
+  - **When it's counted.** Only if last year's return didn't include the credit. Tax software
+    usually claims it for people who file, so counting it otherwise would count money they'd
+    get anyway.
+  - **How it's calculated.** Where the IRS table rounds to $50 bands, Owed takes the lower
+    figure.
+  - **What it tells you.** It points to Free File, VITA and the IRS's EITC Assistant. It also
+    mentions that people can still claim the credit for up to three earlier years, without
+    counting that money.
+- **Education credits (F13).**
+  - **Inputs.** Tuition paid this year, and whether it's for one of the first four years of
+    college.
+  - **Which credit.** That answer picks American Opportunity or Lifetime Learning. "Not sure"
+    gets the smaller one.
+  - **No double counting.** The education credit and the Saver's Credit can't both count the
+    same tax. They share one estimate of your income tax: education first, as on Schedule 3.
+    If you set the education credit aside, the tax it would have used goes back to the
+    Saver's Credit. A property test checks this.
+- **Withholding.** This is a note on Home, not a move. A refund is your own overpaid tax, so
+  Owed explains it, links the IRS Tax Withholding Estimator, and never counts it.
+- **Filing comes first.** Both credit moves say to mark them done only once the return is
+  filed: a 2026 credit can't be claimed until filing season opens.
+- **Checked.**
+  - 17 new tests.
+  - A Chromium walk on Maya: answered the questions, opened the American Opportunity move
+    ($2,250 on $3,000 of tuition), captured it and opened the withholding note. axe found no
+    violations on any screen, and there were no page errors.
+  - The full e2e passes.
+  - The server's database never contains tuition, children or credit names in plaintext.
+
 ## Suggested next steps
 
 1. Run the concierge audit and interviews with the sample profile and the real app side by side.
 2. Choose a data provider and work out what its contract and security review need.
-3. Verify the three reference figures against their primary sources.
+3. Check missingmoney.com, the studentaid.gov pointer and the T-bill benchmark by hand.
 4. Lock-screen nudges (canvas board 9) need push notifications, which in turn need a native
    shell or a web-push service. They are not built.

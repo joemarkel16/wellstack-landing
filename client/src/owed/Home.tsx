@@ -163,6 +163,13 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
         </section>
       )}
 
+      {mf.info.filter((i) => i.key === "withholding").map((i) => (
+        <details key={i.key} className="ow-disclose">
+          <summary><span>{i.title}</span><Ico name="chev" /></summary>
+          <p className="ow-info" style={{ margin: "4px 0 0" }}>{i.detail}</p>
+        </details>
+      ))}
+
       {mf.warnings.length > 0 && (
         <details className="ow-disclose">
           <summary><span>About these figures</span><Ico name="chev" /></summary>

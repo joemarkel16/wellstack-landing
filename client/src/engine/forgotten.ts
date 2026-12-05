@@ -105,7 +105,7 @@ export function forgottenOpportunities(p: Profile): Opportunity[] {
       steps: [
         "Call the plan administrator (it's on an old statement or W-2) and confirm the balance is in your name.",
         "Update your address and beneficiary, so statements reach you.",
-        `Do it soon: once you've left, a plan can move a balance under ${dollars(src.cashOutLimit)} out without asking you.`,
+        "Do it soon: once you've left, a plan can move a small balance out without asking you, into an IRA in your name or as a check.",
         "Your options are usually to leave it, move it to your current plan, or roll it to an IRA. Each has trade-offs on fees and choices; we don't recommend one.",
       ],
       assumptions: [
