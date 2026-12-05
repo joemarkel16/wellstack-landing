@@ -121,7 +121,26 @@ async function lockVault(page) {
   await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
   const afterForgotten = fs.readFileSync(DB, 'utf8');
   log('forgotten money in plaintext on server?', /Ohio|212\.4|F7:/.test(afterForgotten));
-  db = JSON.parse(afterForgotten); // the genuine latest state, for the attacks below
+
+  // Changing jobs: the old and new employer, an FSA balance at stake; all of it stays in the vault.
+  await page.getByRole('navigation').getByRole('button', { name: 'Found' }).click();
+  await page.getByRole('button', { name: /^You:/ }).click();
+  await page.getByRole('button', { name: /Changing jobs/ }).click();
+  await page.getByRole('button', { name: "I'm changing jobs" }).click();
+  await page.getByRole('textbox', { name: 'Employer' }).first().fill('Northwind Logistics');
+  await page.getByRole('textbox', { name: 'Last day' }).fill('2099-01-15');
+  await page.getByLabel(/Health FSA left/).fill('640');
+  await page.getByLabel(/401\(k\) balance there/).click();
+  await page.getByRole('button', { name: /Use your \$640 FSA before you leave/ }).waitFor({ timeout: 10000 });
+  await page.screenshot({ path: out + 'owed-jobchange.png', fullPage: true });
+  await page.getByRole('button', { name: /Use your \$640 FSA/ }).click();
+  await page.getByRole('button', { name: "I've spent it" }).click();
+  await page.getByText('Used your FSA before leaving').waitFor({ timeout: 10000 });
+  await page.waitForTimeout(300);
+  await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
+  const afterJob = fs.readFileSync(DB, 'utf8');
+  log('job change in plaintext on server?', /Northwind|F15|2099-01-15/.test(afterJob));
+  db = JSON.parse(afterJob); // the genuine latest state, for the attacks below
 
   await page.getByRole('navigation').getByRole('button', { name: 'Found' }).click();
   await page.waitForTimeout(400);

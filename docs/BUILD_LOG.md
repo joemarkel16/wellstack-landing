@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 172 client + 24 server, passing |
+| Unit and property tests | 186 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -329,6 +329,40 @@ so Owed has to beat a generic tip, not an advisor.
   well established, but nobody has read the text from here.
 - **Checked.** axe on every move screen walked; it caught a contrast failure on the "Not yet
   checked" label, now fixed.
+
+## Changing jobs (F15)
+
+From the positioning work: a job change is the moment young professionals lose the most money
+at once, and the moment they're most likely to look for help.
+
+- **Money at stake (F15).** Two leaks get a dollar figure, from numbers the user reads off
+  their plan:
+  - **Vesting.** Match that vests within 120 days after the last day is shown with the gap in
+    days. It counts as captured only when the last day is on or after the vesting date. Owed
+    gives no advice on when to leave; the trade-off is named and left to the user.
+  - **Health FSA.** A balance not spent by the last day is usually lost, so it's shown until
+    then. Run-out periods and COBRA are mentioned.
+  - Both are one-time and counted once.
+- **Checklist, before and after.** Before the last day: vesting, FSA, records, and health
+  coverage (60 days to elect COBRA). After starting:
+  - enrolling, with a warning when automatic enrollment sits below the match;
+  - the old 401(k), with options described and none recommended, plus warnings about the
+    cash-out tax and small balances being moved out;
+  - the $24,500 limit for 2026 (from Notice 2025-67, read from the IRS text), which applies
+    per person across both plans, shown only to people contributing at least half of it;
+  - a new W-4;
+  - asking about a student-loan match and an employer HSA deposit.
+- **Switch Owed to the new job.** This relabels the old plan "401(k) at <old employer>" so it
+  stays in Worth. It also resets contribution, match and the employer-specific benefit
+  answers. The old employer's captured match, HSA and student-loan entries keep counting
+  under their own key, so the new job's unclaimed match shows as a new move rather than
+  "already captured".
+- **Calendar.** Adds the last day (with the FSA reminder) and the start date.
+- **Checked.** 15 new tests (186 client tests in total). The e2e now runs a job change and
+  confirms the employer name, the FSA move and the dates never reach the server in
+  plaintext. An axe walk on a phone-sized screen found no violations.
+- **Caveat:** like everything since the spec, this was built ahead of the concierge audit;
+  the audit is still what decides whether these moves matter to real users.
 
 ## Suggested next steps
 

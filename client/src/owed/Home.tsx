@@ -3,6 +3,7 @@ import { rhythm } from "../engine/streak";
 import { monthName } from "../engine/zeroDay";
 import { fmt, firstName, greeting, longDate, type Model } from "./model";
 import { Answer } from "./Answer";
+import { jobChangeChecklist } from "../engine/jobChange";
 import { recurringTotals } from "../engine/spending";
 import { upcoming } from "./Calendar";
 import { Ico } from "./ui";
@@ -109,6 +110,23 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
           </div>
         </section>
       )}
+
+      {profile.jobChange && !profile.jobChange.appliedAt && (() => {
+        const stake = mf.open.filter((o) => o.code === "F15");
+        const left = jobChangeChecklist(profile).filter((i) => !i.done).length;
+        return (
+          <button className="ow-link-card" onClick={() => go({ name: "jobchange" })}>
+            <span className="ow-cal ow-cal-q" aria-hidden="true">→</span>
+            <span className="grow">
+              <span style={{ fontWeight: 500 }}>
+                {stake.length ? `${fmt(stake.reduce((s, o) => s + o.amount, 0))} at stake in your job change` : "Changing jobs"}
+              </span>
+              <small>{left} {left === 1 ? "thing" : "things"} left on the checklist</small>
+            </span>
+            <Ico name="chev" />
+          </button>
+        );
+      })()}
 
       {!empty && (() => {
         const rt = recurringTotals(profile);

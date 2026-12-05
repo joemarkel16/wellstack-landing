@@ -106,3 +106,19 @@ describe("calendar file safety", () => {
     expect(ics).not.toContain("\u0007");
   });
 });
+
+describe("job change dates", () => {
+  it("adds the last day and the start date until Owed is switched to the new job", async () => {
+    const { emptyProfile } = await import("./types");
+    const { moneyFound } = await import("./moneyFound");
+    const { moneyCalendar } = await import("./calendar");
+    const p = emptyProfile();
+    p.jobChange = { startedAt: "2026-12-05", leaving: { employer: "Acme", lastDay: "2026-12-19", fsaBalance: 640 }, joining: { employer: "Beta", startDate: "2027-01-04" }, done: [] };
+    const ev = moneyCalendar(p, moneyFound(p, "2026-12-05"), "2026-12-05");
+    expect(ev.find((e) => e.id === "job-last-day")).toMatchObject({ date: "2026-12-19", title: "Last day at Acme", target: { name: "jobchange" } });
+    expect(ev.find((e) => e.id === "job-last-day")!.detail).toContain("$640");
+    expect(ev.find((e) => e.id === "job-start")).toMatchObject({ date: "2027-01-04", title: "Start at Beta" });
+    p.jobChange.appliedAt = "2027-01-04";
+    expect(moneyCalendar(p, moneyFound(p, "2026-12-05"), "2026-12-05").some((e) => e.id.startsWith("job-"))).toBe(false);
+  });
+});

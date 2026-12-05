@@ -10,6 +10,7 @@ import {
   TBILL_3M,
 } from "./reference";
 import { SOURCES, WHY, type Source } from "./explain";
+import { jobChangeConfirmed, jobChangeOpportunities } from "./jobChange";
 import { daysSinceLastFee } from "./spending";
 import { estimatedAgi, f12, f13, taxFloor, withholdingInfo } from "./taxMoves";
 import { forgottenOpportunities, forgottenSearches, type ForgottenSearch } from "./forgotten";
@@ -32,10 +33,10 @@ import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from 
  * advice (REGULATORY_MEMO, COUNSEL_QUESTIONS C2).
  */
 
-export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F11" | "F12" | "F13" | "F14";
+export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F11" | "F12" | "F13" | "F14" | "F15";
 
 /** Items valued once rather than every year. */
-const ONE_TIME_CODES: OpportunityCode[] = ["F4", "F7", "F12", "F13"];
+const ONE_TIME_CODES: OpportunityCode[] = ["F4", "F7", "F12", "F13", "F15"];
 
 export interface Opportunity {
   /** Stable key, matched against the Money Found log. */
@@ -614,6 +615,7 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
     ),
     ...forgottenOpportunities(p),
     ...f6StillCharging(p),
+    ...jobChangeOpportunities(p, today),
   ];
   const log = new Map(p.found.map((e) => [e.key, e]));
   const open: Opportunity[] = [];
@@ -695,6 +697,7 @@ export function confirmedByData(key: string, p: Profile): boolean {
     return tiers.length > 0 && p.retirement.contributionPct + loans >= fullMatchContributionPct(tiers);
   }
   if (key === "F5") return p.benefits.hsaOpened;
+  if (key.startsWith("F15:")) return jobChangeConfirmed(key, p);
   // Fees were seen, and none in the last two months of linked transactions.
   if (key === "F14") return p.fees.length > 0 && p.fees.every((f) => (daysSinceLastFee(f) ?? Infinity) > FEE_RECENT_DAYS);
   if (key === "F11") return p.benefits.studentLoanMatch === "yes" && !!p.benefits.studentLoanMatchEnrolled;
@@ -713,6 +716,7 @@ const TITLES: Record<OpportunityCode, string> = {
   F12: "Claimed the Earned Income Tax Credit",
   F13: "Claimed an education credit",
   F14: "Stopped paying bank fees",
+  F15: "Kept money from your old job",
 };
 
 /** Log changes: mark an item captured or dismissed, or record it as identified. */

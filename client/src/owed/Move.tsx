@@ -21,7 +21,7 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
     );
   }
 
-  const back = () => go(o.code === "F7" ? { name: "forgotten" } : o.code === "F6" ? { name: "subscriptions" } : { name: "home" });
+  const back = () => go(o.code === "F7" ? { name: "forgotten" } : o.code === "F6" ? { name: "subscriptions" } : o.code === "F15" ? { name: "jobchange" } : { name: "home" });
   const salary = profile.income.grossAnnual;
   // With a student-loan match, loan payments count toward the match as if they were contributions.
   const loanPct = loanPctEarly;
@@ -35,6 +35,11 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
       if (o.code === "F1") next = { ...next, retirement: { ...next.retirement, contributionPct: pct } };
       if (o.code === "F11") next = { ...next, benefits: { ...next.benefits, studentLoanMatch: "yes", studentLoanMatchEnrolled: true } };
       if (o.code === "F5") next = { ...next, benefits: { ...next.benefits, hsaOpened: true } };
+      // A last day moved to the vesting date: record the new date, so the data agrees.
+      if (o.key === "F15:vesting" && next.jobChange?.leaving.vestDate) {
+        const l = next.jobChange.leaving;
+        if (!l.lastDay || l.lastDay < l.vestDate!) next = { ...next, jobChange: { ...next.jobChange, leaving: { ...l, lastDay: l.vestDate } } };
+      }
       // A charge after cancelling, sorted out: start watching again from today.
       if (o.code === "F6") {
         const id = o.key.slice("F6:".length);
@@ -132,7 +137,7 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
         {o.status === "identified" && (
           <>
             <button className="ow-btn block" onClick={done}>
-              <Ico name="check" /> {o.key.startsWith("F7:state:") ? "I've claimed it" : o.key.startsWith("F7:plan:") ? "It's back in view" : o.code === "F11" ? "I've enrolled" : o.code === "F12" || o.code === "F13" ? "I claimed it on my return" : o.code === "F6" ? "The charges stopped" : "I did this"}
+              <Ico name="check" /> {o.key.startsWith("F7:state:") ? "I've claimed it" : o.key.startsWith("F7:plan:") ? "It's back in view" : o.code === "F11" ? "I've enrolled" : o.code === "F12" || o.code === "F13" ? "I claimed it on my return" : o.code === "F6" ? "The charges stopped" : o.key === "F15:vesting" ? "My last day is now on or after it" : o.key === "F15:fsa" ? "I've spent it" : "I did this"}
             </button>
             <button className="ow-btn ghost block" onClick={skip}>Not for me</button>
           </>

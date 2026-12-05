@@ -328,3 +328,15 @@ a.ow-btn { text-decoration: none; }
 .ow-why h2.ow-section-title { margin: 0; font-size: 14px; font-weight: 400; }
 .ow-why p { margin: 0; line-height: 1.5; color: var(--soft); }
 .ow-why .ow-source { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+
+/* ---------- changing jobs ---------- */
+.ow-jc-form { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ow-jc-form legend { padding: 0; width: 100%; margin-bottom: 10px; }
+.ow-jc-form:disabled { opacity: 0.6; }
+.ow-jc-input { height: 48px; font-size: 17px; }
+.ow-jc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.ow-jc-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ow-jc-item .l { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ow-jc-item .l small { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.ow-tick { flex: none; width: 24px; height: 24px; margin-top: 2px; accent-color: var(--accent); }
+.ow-jc-item label { cursor: pointer; }

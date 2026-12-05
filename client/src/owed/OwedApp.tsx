@@ -4,6 +4,7 @@ import { Accounts } from "./Accounts";
 import { Forgotten } from "./Forgotten";
 import { Subscriptions } from "./Subscriptions";
 import { Calendar } from "./Calendar";
+import { JobChange } from "./JobChange";
 import { Home } from "./Home";
 import { useBookkeeping, useModel } from "./model";
 import { Move } from "./Move";
@@ -26,6 +27,7 @@ export type Route =
   | { name: "forgotten" }
   | { name: "subscriptions" }
   | { name: "calendar" }
+  | { name: "jobchange" }
   | { name: "onboarding" }
   | { name: "you"; panel?: Panel };
 export type Go = (r: Route) => void;
@@ -80,6 +82,7 @@ export function OwedApp() {
       case "forgotten": return <Forgotten m={m} go={go} />;
       case "subscriptions": return <Subscriptions m={m} go={go} toast={setToast} />;
       case "calendar": return <Calendar m={m} go={go} toast={setToast} />;
+      case "jobchange": return <JobChange m={m} go={go} toast={setToast} />;
       case "year": return <Receipt m={m} username={username} />;
       case "onboarding": return <Onboarding m={m} go={go} />;
       case "you": return <You m={m} go={go} panel={route.panel} accent={accent} setAccent={setAccent} />;

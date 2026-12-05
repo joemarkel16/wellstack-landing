@@ -156,6 +156,14 @@ export const FILING_DEADLINE_2026: Dated<string> = {
   retrieved: "primary",
 };
 
+/** 2026 limit on a person's own 401(k)/403(b) contributions, across all employers (IRC §402(g)). */
+export const DEFERRAL_LIMIT_2026: Dated<number> = {
+  value: 24500,
+  asOf: "2025-11-13",
+  source: "IRS Notice 2025-67, §402(g)(1) limit",
+  retrieved: "primary",
+};
+
 /** The IRS's own withholding check, which runs in the browser and saves nothing. */
 export const WITHHOLDING_ESTIMATOR = "https://www.irs.gov/individuals/tax-withholding-estimator";
 

@@ -17,7 +17,7 @@ export interface MoneyDate {
   detail: string;
   kind: "tax" | "benefits" | "renewal" | "search";
   /** Where tapping it should go. */
-  target?: { name: "move"; key: string } | { name: "forgotten" } | { name: "subscriptions" };
+  target?: { name: "move"; key: string } | { name: "forgotten" } | { name: "subscriptions" } | { name: "jobchange" };
 }
 
 const HORIZON_DAYS = 365;
@@ -129,6 +129,33 @@ export function moneyCalendar(p: Profile, mf: MoneyFound, today: string): MoneyD
       detail: `The one window each year to change most benefits. While it's open: ${checks.join("; ")}.`,
       kind: "benefits",
     });
+  }
+
+  const jc = p.jobChange;
+  if (jc && !jc.appliedAt) {
+    const { lastDay, fsaBalance, employer } = jc.leaving;
+    if (lastDay)
+      out.push({
+        id: "job-last-day",
+        date: lastDay,
+        title: `Last day${employer ? ` at ${employer}` : ""}`,
+        detail: [
+          fsaBalance ? `Spend the ${dollars(fsaBalance)} left in your health FSA before today.` : "",
+          "Save your last pay stub and benefits statements.",
+        ].filter(Boolean).join(" "),
+        kind: "benefits",
+        target: { name: "jobchange" },
+      });
+    const { startDate, employer: neu } = jc.joining;
+    if (startDate)
+      out.push({
+        id: "job-start",
+        date: startDate,
+        title: `Start${neu ? ` at ${neu}` : "ing the new job"}`,
+        detail: "Enroll in the 401(k) at a rate that gets the full match, and fill in a new W-4.",
+        kind: "benefits",
+        target: { name: "jobchange" },
+      });
   }
 
   for (const s of p.forgotten.places) {

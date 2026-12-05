@@ -17,6 +17,7 @@ export const WHY: Record<OpportunityCode, string> = {
   F11: "Since 2024, a 401(k) can treat your student loan payments as if they were contributions and match them. You're already making the payments, so the match comes without changing your take-home pay.",
   F12: "The Earned Income Tax Credit pays working people with low to moderate income, more with children. It's refundable, so you get it even if you owe no tax, but only if you file and claim it, which eligible people often miss in a year their income or family changed.",
   F13: "Two tax credits pay back part of what you spend on college or job training. A credit cuts your tax dollar for dollar, which is worth more than a deduction, and the American Opportunity credit can pay out even if you owe no tax.",
+  F15: "Leaving a job can cost money that's already nearly yours: match that vests on a date after you go, and FSA money that's usually lost on your last day. A little timing, or a few appointments before you leave, keeps it.",
   F14: "Most bank fees come from things you can often avoid: a balance below a minimum, an overdraft, another bank's ATM. Banks can't charge overdraft fees on debit card or ATM transactions unless you opted in, and you can opt out.",
 };
 

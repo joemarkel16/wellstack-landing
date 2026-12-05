@@ -29,6 +29,8 @@ export interface Profile {
   history: NetWorthPoint[];
   /** Forgotten money (F7): searches for unclaimed property and old workplace plans. */
   forgotten: Forgotten;
+  /** A job change in progress (F15 and the checklist), if the user started one. */
+  jobChange?: JobChange;
   retirement: {
     /** Percent of gross salary the user contributes to a workplace plan. */
     contributionPct: number;
@@ -213,6 +215,36 @@ export interface FoundEntry {
   dismissedAt?: string;
 }
 
+/** What the user told us about leaving one job and starting the next. */
+export interface JobChange {
+  startedAt: string;
+  leaving: {
+    employer?: string;
+    lastDay?: string;
+    /** Employer match not yet vested, dollars, and the date it vests. */
+    unvestedMatch?: number;
+    vestDate?: string;
+    /** Health FSA money not yet spent. */
+    fsaBalance?: number;
+    oldPlanBalance?: number;
+  };
+  joining: {
+    employer?: string;
+    startDate?: string;
+    salary?: number;
+    /** Simple match: `matchRate` (1 = 100%) up to `matchUpToPct` of pay. */
+    matchRate?: number;
+    matchUpToPct?: number;
+    /** Rate the new plan enrolls people at automatically, if it does. */
+    autoEnrollPct?: number;
+    hsaOffered?: boolean;
+  };
+  /** Checklist items the user ticked. */
+  done: string[];
+  /** When Owed's numbers were switched to the new job. */
+  appliedAt?: string;
+}
+
 /** What a search turned up. Amounts are only what an official search showed the user. */
 export interface SearchResult {
   /** ISO date of the last search. */
@@ -274,6 +306,7 @@ export function normalizeProfile(raw: Profile): Profile {
     fees: Array.isArray(raw.fees) ? raw.fees : [],
     found: Array.isArray(raw.found) ? raw.found : [],
     history: Array.isArray(raw.history) ? raw.history : [],
+    jobChange: raw.jobChange && typeof raw.jobChange === "object" ? { ...raw.jobChange, leaving: raw.jobChange.leaving ?? {}, joining: raw.jobChange.joining ?? {}, done: Array.isArray(raw.jobChange.done) ? raw.jobChange.done : [] } : undefined,
     forgotten: {
       places: Array.isArray(raw.forgotten?.places) ? raw.forgotten.places : [],
       employers: Array.isArray(raw.forgotten?.employers) ? raw.forgotten.employers : [],
