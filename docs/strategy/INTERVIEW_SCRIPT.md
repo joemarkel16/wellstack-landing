@@ -50,6 +50,7 @@ time", not "would you use".
 12. Read the one-line pitch from STRATEGY.md. "What would this have to find for you to pay
     $79 a year?"
 13. "If it found less than that, we'd refund you. What's your reaction?"
+15. **Name test** (before showing the pitch, at the start of this section): "What do you think an app called *Owed* does? And one called *Dibs*?" Write down their exact words.
 14. "Could I run a free money audit with you next week?" *(This recruits for the concierge
     audit.)*
 

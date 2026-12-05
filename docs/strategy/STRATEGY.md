@@ -96,5 +96,6 @@ These bars are judgment calls, set *before* the data comes in so we can't move t
 
 - [PRODUCT_SPEC.md](PRODUCT_SPEC.md): what to build, what to keep from today's WellStack, and what to cut.
 - [GUARDRAILS.md](GUARDRAILS.md): the regulatory and harm register.
+- [NAMING.md](NAMING.md): "WellStack" is a working title; the shortlist and how to test it.
 - [INTERVIEW_SCRIPT.md](INTERVIEW_SCRIPT.md): customer interviews.
 - [CONCIERGE_AUDIT.md](CONCIERGE_AUDIT.md) and [concierge-audit-tracker.csv](concierge-audit-tracker.csv): a manual Money Found audit for 20 people.

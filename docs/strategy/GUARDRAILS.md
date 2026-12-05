@@ -32,6 +32,7 @@ Status:
 | G-17 | Age | Users under 18 | COPPA (< 13)†; contracts with minors | 18+ only, stated at signup | Designed in |
 | G-18 | **User harm** (not law; brand) | Distressed, anxious or gambling-affected users | — | No leverage, trading, crypto or BNPL nudges; detect distress (negative cash flow, missed minimums) and switch to supportive tone plus nonprofit resources; "you vs. you" by default | Designed in |
 | G-19 | Influencer marketing | Paid creators for 18–35 acquisition | FTC Endorsement Guides: paid creators must clearly disclose; claims they make are ours† | Creator contracts require disclosure and pre-approved claims | Open |
+| G-20 | Product name and titles | Choosing the brand name, marketing titles | Non-banks generally may not call themselves a "bank"†; "investment adviser" and some state "financial planner" title rules†; FTC Act §5 (a name can itself be a claim, e.g. "guaranteed") | Name avoids bank, adviser/advisor, planner, wealth, invest, guaranteed; trademark clearance before launch (NAMING.md) | Open |
 
 ## Lines we never cross (from STRATEGY D3/D6)
 
