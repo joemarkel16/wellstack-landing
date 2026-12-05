@@ -50,6 +50,8 @@ export interface Profile {
   settings: {
     autoLockMinutes: number;
     currency: string;
+    /** ISO date the four onboarding questions were finished or skipped. */
+    onboardedAt?: string;
   };
 }
 

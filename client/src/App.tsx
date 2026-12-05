@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AppShell } from "./pages/AppShell";
+import { OwedApp } from "./owed/OwedApp";
 import { AuthPage, EmergencyKitPanel, type AuthMode } from "./pages/Auth";
 import { Landing } from "./pages/Landing";
 import { useSession, type EmergencyKit } from "./state/session";
@@ -27,7 +27,7 @@ export function App() {
       </div>
     );
   }
-  if (session) return <AppShell />;
+  if (session) return <OwedApp />;
   if (screen === "auth") {
     return <AuthPage mode={mode} setMode={setMode} onBack={() => setScreen("landing")} onRecoveryKey={setPendingKit} />;
   }

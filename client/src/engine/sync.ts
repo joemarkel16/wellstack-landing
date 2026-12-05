@@ -28,7 +28,9 @@ const finite = (n: unknown, lo: number, hi: number): n is number => typeof n ===
  *  - Items are matched by (linkId, externalId); a match keeps the user's own name if they renamed it
  *    and the item's id, so planner references survive.
  *  - Items of this link that no longer appear are removed (the institution closed them).
- *  - Manual items and other links are never touched.
+ *  - A hand-entered item (no link) with the same kind and name is adopted on first sync rather
+ *    than duplicated, so connecting an account you'd typed in doesn't count it twice.
+ *  - Other manual items and other links are never touched.
  *  - Out-of-range numbers from a provider are dropped, not clamped: a wrong number is worse than none.
  *  - A workplace plan's contribution rate updates retirement.contributionPct, which is how
  *    Money Found confirms the match move.
@@ -39,11 +41,16 @@ export function mergeSync(p: Profile, s: SyncPayload, newId: () => string = () =
   const mine = <T extends { source?: { linkId?: string; externalId?: string } }>(x: T, ext: string) =>
     x.source?.linkId === s.linkId && x.source?.externalId === ext;
 
+  const norm = (n: string) => n.trim().toLowerCase().replace(/\s+/g, " ");
+  const adoptable = <T extends { name: string; kind?: string; source?: { linkId?: string } }>(xs: T[], name: string, kind: string) =>
+    xs.findIndex((x) => !x.source?.linkId && x.kind === kind && norm(x.name) === norm(name));
+
   const accounts: Account[] = p.accounts.filter((a) => a.source?.linkId !== s.linkId || s.accounts.some((x) => mine(a, x.externalId)));
   let contributionPct: number | undefined;
   for (const x of s.accounts) {
     if (!finite(x.balance, -1e9, 1e10)) continue;
-    const prev = accounts.findIndex((a) => mine(a, x.externalId));
+    let prev = accounts.findIndex((a) => mine(a, x.externalId));
+    if (prev < 0) prev = adoptable(accounts, x.name, x.kind);
     const next: Account = {
       id: prev >= 0 ? accounts[prev].id : newId(),
       name: prev >= 0 ? accounts[prev].name : x.name,
@@ -62,7 +69,8 @@ export function mergeSync(p: Profile, s: SyncPayload, newId: () => string = () =
   const debts: Debt[] = p.debts.filter((d) => d.source?.linkId !== s.linkId || s.debts.some((x) => mine(d, x.externalId)));
   for (const x of s.debts) {
     if (!finite(x.balance, 0, 1e9) || !finite(x.apr, 0, 100) || !finite(x.minPayment, 0, 1e7)) continue;
-    const prev = debts.findIndex((d) => mine(d, x.externalId));
+    let prev = debts.findIndex((d) => mine(d, x.externalId));
+    if (prev < 0) prev = adoptable(debts, x.name, x.kind);
     const next: Debt = {
       id: prev >= 0 ? debts[prev].id : newId(),
       name: prev >= 0 ? debts[prev].name : x.name,

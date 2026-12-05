@@ -16,6 +16,7 @@ import {
 } from "../crypto/vault";
 import { emptyProfile, normalizeProfile, type Profile } from "../engine/types";
 import { deviceStore } from "./device";
+import { Linker } from "./linking";
 
 /** What a user must keep after sign-up or recovery. */
 export interface EmergencyKit {
@@ -47,6 +48,8 @@ interface SessionApi {
   changePassword(current: string, next: string): Promise<void>;
   rotateRecoveryKey(password: string): Promise<string>;
   deleteAccount(password: string): Promise<void>;
+  /** Account linking for this session; null while locked. */
+  linker(): Linker | null;
 }
 
 const Ctx = createContext<SessionApi | null>(null);
@@ -68,6 +71,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [lockReason, setLockReason] = useState<string | null>(null);
   const secrets = useRef<Secrets | null>(null);
+  const linkerRef = useRef<{ for: Secrets; linker: Linker } | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const latest = useRef<Profile | null>(null);
   const saving = useRef<Promise<void>>(Promise.resolve());
@@ -76,6 +80,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     window.clearTimeout(saveTimer.current);
     if (secrets.current) api.logout().catch(() => {});
     secrets.current = null;
+    linkerRef.current = null;
     latest.current = null;
     setToken(null);
     setSession(null);
@@ -259,6 +264,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const replaceProfile = useCallback((p: Profile) => updateProfile(() => p), [updateProfile]);
 
+  const linker = useCallback(() => {
+    const s = secrets.current;
+    if (!s) return null;
+    if (linkerRef.current?.for !== s) linkerRef.current = { for: s, linker: new Linker(s.dek, updateProfile) };
+    return linkerRef.current.linker;
+  }, [updateProfile]);
+
   // ---------- credential management ----------
 
   const reauth = async (password: string) => {
@@ -360,8 +372,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       changePassword,
       rotateRecoveryKey,
       deleteAccount,
+      linker,
     }),
-    [session, saveState, saveError, register, login, recover, lock, lockReason, updateProfile, replaceProfile, changePassword, rotateRecoveryKey, deleteAccount],
+    [session, saveState, saveError, register, login, recover, lock, lockReason, updateProfile, replaceProfile, changePassword, rotateRecoveryKey, deleteAccount, linker],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

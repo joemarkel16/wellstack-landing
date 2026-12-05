@@ -18,8 +18,10 @@ const out = S + 'shots/';
 const PW = 'Tangerine-Kettle-49-Orbit';
 let server;
 const start = () => new Promise((res) => {
-  server = spawn('node', ['server/dist/index.js'], { cwd: ROOT, env: { ...process.env, PORT: '8787', DATA_FILE: DB, NODE_ENV: 'production', DECOY_SECRET: 'c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0MTI=' } });
+  server = spawn('node', ['server/dist/index.js'], { cwd: ROOT, env: { ...process.env, PORT: '8787', DATA_FILE: DB, NODE_ENV: 'production', DECOY_SECRET: 'c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0MTI=', LINK_TOKEN_KEY: 'bGlua3Rva2Vua2V5bGlua3Rva2Vua2V5bGlua3Rva2U=' } });
   server.stdout.on('data', (d) => d.toString().includes('listening') && res());
+  server.stderr.on('data', (d) => process.stderr.write('[server] ' + d));
+  server.on('exit', (code) => code && (console.error('server exited with', code), process.exit(1)));
 });
 const stop = () => new Promise((res) => { server.on('exit', res); server.kill(); });
 const log = (...a) => console.log('•', ...a);
@@ -29,6 +31,11 @@ async function unlock(page, user, pw, sk) {
   await page.getByLabel('Password').fill(pw);
   if (sk !== undefined) await page.getByRole('textbox', { name: /^Secret Key/ }).fill(sk);
   await page.getByRole('button', { name: 'Unlock' }).click();
+}
+
+async function lockVault(page) {
+  await page.getByRole('button', { name: /^You:/ }).or(page.getByRole('button', { name: /^You$/ })).first().click();
+  await page.getByRole('button', { name: 'Lock', exact: true }).click();
 }
 
 (async () => {
@@ -56,34 +63,51 @@ async function unlock(page, user, pw, sk) {
   log('secret key format ok:', /^S1-(\w{4}-){7}\w{4}$/.test(secretKey), '| recovery key ok:', /^(\w{4}-){7}\w{4}$/.test(recoveryKey));
   await page.getByLabel(/I have stored/).check();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Load example data' }).click();
-  await page.getByText('Encrypted & saved').waitFor({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Explore with sample numbers instead' }).click();
+  await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
   const snapshotV2 = fs.readFileSync(DB, 'utf8'); // vault v2 (after loading sample)
   // make two more edits => v3, v4
-  await page.getByRole('button', { name: 'Profile' }).click();
+  await page.getByRole('button', { name: /^You:/ }).click();
+  await page.getByRole('button', { name: /Your numbers/ }).click();
   await page.getByLabel('Monthly take-home pay').fill('5500');
-  await page.getByText('Encrypted & saved').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(300);
+  await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
   await page.getByLabel('Monthly take-home pay').fill('5600');
   await page.waitForTimeout(300);
-  await page.getByText('Encrypted & saved').waitFor({ timeout: 15000 });
-  const db = JSON.parse(fs.readFileSync(DB, 'utf8'));
+  await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
+  let db = JSON.parse(fs.readFileSync(DB, 'utf8'));
   log('server vault version now', db.users[0].vault.version);
-  log('plaintext on server?', /Rent|Groceries|Credit card|5600|Tangerine|S1-/.test(fs.readFileSync(DB, 'utf8')));
+  log('plaintext on server?', /Rent|Groceries|Visa card|Student loan|Gym membership|5600|Tangerine|S1-/.test(fs.readFileSync(DB, 'utf8')));
   log('localStorage keys on device:', await page.evaluate(() => Object.keys(localStorage)));
 
-  await page.getByRole('button', { name: 'Overview' }).click();
+  // Account linking: connect a sandbox institution; balances arrive sealed to this device.
+  await page.getByRole('button', { name: /^You$/ }).click();
+  await page.getByRole('button', { name: /All accounts/ }).click();
+  await page.getByRole('button', { name: 'Connect an account' }).click();
+  await page.getByRole('button', { name: /Sandbox Brokerage/ }).click();
+  await page.getByText(/2 accounts · updated/).waitFor({ timeout: 20000 });
+  await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
+  const linked = fs.readFileSync(DB, 'utf8');
+  const u = JSON.parse(linked).users[0];
+  log('link stored, token encrypted:', u.links.length === 1 && !linked.includes('sandbox-access-'), '| sealed blobs left after device opened them:', (u.sealed || []).length);
+  log('synced balances in plaintext on server?', /Roth IRA|uninvested|2850|620/.test(linked));
+  await page.screenshot({ path: out + 'owed-accounts.png', fullPage: true });
+  db = JSON.parse(linked); // the genuine latest state, for the attacks below
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Found' }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: out + 'v2-overview.png', fullPage: true });
-  await page.getByRole('button', { name: 'Retirement' }).click();
-  await page.locator('.chart svg').first().hover({ position: { x: 420, y: 150 } });
+  await page.getByRole('button', { name: /^You:/ }).click();
+  await page.getByRole('button', { name: /Retirement planner/ }).click();
+  await page.locator('.chart svg').first().hover();
   await page.screenshot({ path: out + 'v2-retirement.png', fullPage: true });
 
   // Same device: lock + unlock with password only
-  await page.getByRole('button', { name: 'Lock vault' }).click();
+  await lockVault(page);
   await page.getByLabel('Username').fill('demo');
   log('Secret Key field shown on remembered device?', await page.getByRole('textbox', { name: /^Secret Key/ }).count() > 0);
   await unlock(page, 'demo', PW);
-  await page.getByText("here's your plan").waitFor({ timeout: 20000 });
+  await page.getByText("Found for you in").waitFor({ timeout: 20000 });
   log('remembered device unlock: ok');
 
   // Device 2 (fresh browser profile): needs Secret Key
@@ -99,12 +123,12 @@ async function unlock(page, user, pw, sk) {
   await p2.getByRole('alert').waitFor();
   log('new device, right password + WRONG Secret Key ->', (await p2.getByRole('alert').textContent()).trim());
   await unlock(p2, 'demo', PW, secretKey);
-  await p2.getByText("here's your plan").waitFor({ timeout: 20000 });
+  await p2.getByText("Found for you in").waitFor({ timeout: 20000 });
   log('new device, password + Secret Key: ok');
-  await p2.getByRole('button', { name: 'Lock vault' }).click();
+  await lockVault(p2);
 
   // Rollback attack: malicious server serves the older v2 vault (with its true label)
-  await page.getByRole('button', { name: 'Lock vault' }).click();
+  await lockVault(page);
   await stop();
   fs.writeFileSync(DB, snapshotV2);
   await start();
@@ -114,8 +138,8 @@ async function unlock(page, user, pw, sk) {
   // Relabel attack: old ciphertext presented as the current version number
   await stop();
   const old = JSON.parse(snapshotV2);
-  const cur = structuredClone(db); // v4 state (copy: db must stay genuine)
-  cur.users[0].vault.blob = old.users[0].vault.blob; // v2 blob under the v4 label
+  const cur = structuredClone(db); // latest state (copy: db must stay genuine)
+  cur.users[0].vault.blob = old.users[0].vault.blob; // v2 blob under the latest label
   fs.writeFileSync(DB, JSON.stringify(cur));
   await start();
   await unlock(page, 'demo', PW);
@@ -144,7 +168,7 @@ async function unlock(page, user, pw, sk) {
   log('recovery rotated Secret Key:', keys3[0] !== secretKey, '| rotated recovery key:', keys3[1] !== recoveryKey);
   await p3.getByLabel(/I have stored/).check();
   await p3.getByRole('button', { name: 'Continue' }).click();
-  log('after recovery, take-home pay field preserved:', await p3.getByText(/here's your plan/).count() > 0);
+  log('after recovery, take-home pay field preserved:', await p3.getByText(/Found for you in/).count() > 0);
   // Old Secret Key on device 1 no longer works with the new password
   await unlock(page, 'demo', 'Granite-Lantern-77-Violet');
   await page.getByRole('alert').waitFor({ timeout: 20000 });
@@ -152,9 +176,9 @@ async function unlock(page, user, pw, sk) {
   // The message asks for the new Secret Key: this device must offer a way to type one.
   await page.getByRole('button', { name: /use a different one/ }).click();
   await unlock(page, 'demo', 'Granite-Lantern-77-Violet', keys3[0]);
-  await page.getByText(/here's your plan/).waitFor({ timeout: 30000 });
+  await page.getByText(/Found for you in/).waitFor({ timeout: 30000 });
   log('device 1 unlocks after entering the new Secret Key via override link: ok');
-  await page.getByRole('button', { name: /Lock/ }).first().click();
+  await lockVault(page);
   await page.getByLabel('Username').fill('demo');
   const storedSk = await page.evaluate(() => localStorage.getItem('wellstack.sk.demo'));
   log('device 1 now remembers the NEW Secret Key:', storedSk === keys3[0], '| field hidden:', (await page.getByRole('textbox', { name: /^Secret Key/ }).count()) === 0);

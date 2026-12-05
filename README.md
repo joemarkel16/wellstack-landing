@@ -22,6 +22,7 @@ Environment variables (server):
 | `PORT`         | `8787`                   | HTTP port                                                      |
 | `DATA_FILE`    | `data/wellstack.json`    | JSON store location (atomic writes, mode 0600)                 |
 | `DECOY_SECRET` | random per boot          | Base64 secret for decoy KDF salts; **set a stable one in prod** |
+| `LINK_TOKEN_KEY` | random per boot (dev only) | Base64 32-byte key encrypting provider access tokens at rest. **Required when `NODE_ENV=production`**; use a KMS-held key |
 | `TRUST_PROXY`  | unset                    | Set `1` behind a reverse proxy so rate limits see client IPs   |
 
 Run behind TLS in production (HSTS is sent when `NODE_ENV=production`).

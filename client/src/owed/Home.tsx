@@ -1,0 +1,145 @@
+import { monthlyRecap, lastRecapMonth } from "../engine/recap";
+import { monthName } from "../engine/zeroDay";
+import { fmt, firstName, greeting, longDate, type Model } from "./model";
+import { Ico } from "./ui";
+import type { Go } from "./OwedApp";
+
+export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username: string; syncNote?: { text: string; bad?: boolean } }) {
+  const { mf, zd, profile, today } = m;
+  const top = mf.open[0];
+  const rest = mf.open.slice(1);
+  const year = today.slice(0, 4);
+  const got = mf.totals.capturedYearly + mf.totals.capturedOneTime;
+  const waiting = mf.totals.waitingYearly + (mf.totals.foundOneTime - mf.totals.capturedOneTime);
+  const total = got + waiting;
+  const recapMonth = lastRecapMonth(profile, today);
+  const recap = recapMonth ? monthlyRecap(profile, mf, recapMonth) : undefined;
+  const empty = profile.accounts.length + profile.debts.length === 0 && profile.income.monthlyNet === 0;
+  const segs = [...mf.captured.map((o) => ({ k: o.key, w: o.amount, got: true })), ...mf.open.map((o) => ({ k: o.key, w: o.amount, got: false }))];
+
+  return (
+    <>
+      <header className="ow-head">
+        <div className="hello">
+          <small>{longDate()}</small>
+          <b>
+            {greeting()}, {firstName(username)}
+          </b>
+        </div>
+        <button className="ow-avatar" aria-label="You: accounts, planners and security" onClick={() => go({ name: "you" })}>
+          {firstName(username).charAt(0)}
+        </button>
+      </header>
+      {syncNote && (
+        <span className={`ow-sync ${syncNote.bad ? "bad" : ""}`} role="status">
+          <i /> {syncNote.text}
+        </span>
+      )}
+
+      <section className="ow-in" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <span className="ow-kicker">Found for you in {year}</span>
+        <span className="ow-hero tab" aria-label={`${fmt(total)} found`}>{fmt(total)}</span>
+        <div className="ow-bar" role="img" aria-label={`${fmt(got)} captured, ${fmt(waiting)} waiting`}>
+          {segs.length ? segs.map((s) => <span key={s.k} className={s.got ? "got" : "wait"} style={{ flex: `${Math.max(s.w, 1)} 1 0` }} />) : <span className="empty" />}
+        </div>
+        <div className="ow-legend tab">
+          <span><i className="ow-swatch" /><span><b>{fmt(got)}</b> in your pocket</span></span>
+          <span><i className="ow-swatch wait" /><span><b>{fmt(waiting)}</b> waiting</span></span>
+        </div>
+      </section>
+
+      {empty && (
+        <button className="ow-move ow-in" onClick={() => go({ name: "onboarding" })}>
+          <div className="top"><span className="ow-pill">Start here</span><span style={{ color: "#3f4a45" }}>2 minutes</span></div>
+          <span className="title">Four questions, then we look for money that's already yours</span>
+          <div className="bottom"><span className="amt">Nothing leaves this device unencrypted</span><span className="go">Begin <Ico name="arrow" size={16} /></span></div>
+        </button>
+      )}
+
+      {top && (
+        <button className="ow-move ow-in" onClick={() => go({ name: "move", key: top.key })}>
+          <div className="top">
+            <span className="ow-pill">This week's move</span>
+            <span style={{ color: "#3f4a45" }}>{top.effort}</span>
+          </div>
+          <span className="title">{top.title}</span>
+          <div className="bottom">
+            <span className="amt tab"><b>+{fmt(top.amount)}</b> {top.cadence === "yearly" ? "a year" : "once"}</span>
+            <span className="go">Start <Ico name="arrow" size={16} /></span>
+          </div>
+        </button>
+      )}
+
+      {!top && !empty && (
+        <div className="ow-card">
+          <span className="ow-h2">Nothing waiting right now</span>
+          <p className="muted">Every move we can see is done or set aside. We'll look again each time your balances update.</p>
+        </div>
+      )}
+
+      {recap && recap.change !== undefined && (
+        <button className="ow-link-card" onClick={() => go({ name: "recap", month: recap.month })}>
+          <span className="ow-cal" aria-hidden="true">{monthName(recap.month, true).slice(0, 3)}</span>
+          <span className="grow">
+            <span style={{ fontWeight: 500 }}>Your {monthName(recap.month).split(" ")[0]} recap</span>
+            <small className="tab">
+              Net worth {recap.change >= 0 ? "up" : "down"} {fmt(Math.abs(recap.change))}
+              {recap.bestYet ? ", your best month yet" : ""}
+            </small>
+          </span>
+          <Ico name="chev" />
+        </button>
+      )}
+
+      {zd.status !== "need_history" && (
+        <button className="ow-link-card" onClick={() => go({ name: "worth" })}>
+          <span className="grow">
+            <small>{zd.status === "reached" ? "Net worth" : "Zero Day, when you're worth more than you owe"}</small>
+            <span className="serif" style={{ fontSize: 28 }}>
+              {zd.status === "reached" ? fmt(zd.netWorth) : zd.status === "projected" ? monthName(zd.month!) : "Not at this pace yet"}
+            </span>
+          </span>
+          <Ico name="chev" />
+        </button>
+      )}
+
+      {mf.questions.length > 0 && (
+        <section>
+          <div className="ow-section-title"><span>One answer unlocks more</span></div>
+          {mf.questions.map((q) => (
+            <button key={q.code} className="ow-row" onClick={() => go({ name: "you", panel: "profile" })}>
+              <span className="l"><span>{q.prompt}</span></span>
+              <Ico name="chev" />
+            </button>
+          ))}
+        </section>
+      )}
+
+      {(rest.length > 0 || mf.captured.length > 0) && (
+        <section>
+          {rest.length > 0 && <div className="ow-section-title"><span>Also waiting</span></div>}
+          {rest.map((o) => (
+            <button key={o.key} className="ow-row" onClick={() => go({ name: "move", key: o.key })}>
+              <span className="l"><span>{o.title}</span><small>{o.effort}</small></span>
+              <span className="r tab">+{fmt(o.amount)}</span>
+            </button>
+          ))}
+          {mf.captured.length > 0 && <div className="ow-section-title" style={{ paddingTop: 20 }}><span>Captured</span></div>}
+          {mf.captured.map((o) => (
+            <div key={o.key} className="ow-row">
+              <span className="check"><span style={{ color: "var(--accent)" }}><Ico name="check" stroke={2.2} /></span>{o.title}</span>
+              <span className="r soft tab">{fmt(o.amount)}</span>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {mf.warnings.length > 0 && (
+        <details className="ow-disclose">
+          <summary><span>About these figures</span><Ico name="chev" /></summary>
+          <ul>{mf.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+        </details>
+      )}
+    </>
+  );
+}

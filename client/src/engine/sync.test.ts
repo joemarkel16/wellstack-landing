@@ -49,6 +49,16 @@ describe("mergeSync", () => {
     expect(r.accounts.map((a) => a.name)).toEqual(["Cash jar"]);
     expect(r.debts).toHaveLength(1);
   });
+  it("adopts a matching hand-entered account instead of counting it twice", () => {
+    const p = emptyProfile();
+    p.accounts.push({ id: "mine", name: "workplace 401(K)", type: "retirement", kind: "401k", balance: 6000 });
+    p.accounts.push({ id: "other", name: "Workplace 401(k)", type: "retirement", kind: "roth_ira", balance: 1 });
+    const q = mergeSync(p, workplace(), ids);
+    expect(q.accounts).toHaveLength(2);
+    expect(q.accounts.find((a) => a.id === "mine")).toMatchObject({ balance: 6200, source: { linkId: "L1" } });
+    const r = dropLink(q, "L1");
+    expect(r.accounts.map((a) => a.id)).toEqual(["other"]);
+  });
   it("removes items the institution no longer reports", () => {
     const p = mergeSync(emptyProfile(), workplace(), ids);
     const q = mergeSync(p, { ...workplace(), accounts: [] }, ids);

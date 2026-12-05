@@ -197,6 +197,11 @@ move money: the provider interface has no write calls, and production scopes mus
 **What the user is told:** linking means "WellStack can see these balances while it fetches
 them". Typing numbers in by hand keeps the old guarantee (the server never sees them).
 
+**Metadata the server does see:** which institutions a user linked (id and display name, kept
+so the Accounts screen can list them), when each was linked and last synced, and how many
+sealed blobs are waiting. Not balances, account names or holdings. A DB thief learns "this user
+banks with X".
+
 **Abuse limits:** manual sync at most once a minute per link. A failing provider marks the link
 `needs_reconnect` and does nothing else. Unlinking revokes the token with the provider and
 deletes the link and its sealed blobs.
