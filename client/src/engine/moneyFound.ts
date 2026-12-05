@@ -271,6 +271,9 @@ function knownApy(a: Account): number | undefined {
   return undefined;
 }
 
+/** Below this, moving money isn't worth the 15 minutes; the practice run showed $3 moves. */
+export const F2_MIN_YEARLY = 25;
+
 function f2(p: Profile, questions: Question[]): Opportunity | null {
   const cash = p.accounts.filter((a) => a.type === "cash" && a.balance > 0);
   if (!cash.length) return null;
@@ -296,7 +299,7 @@ function f2(p: Profile, questions: Question[]): Opportunity | null {
     gain += (excess * (benchmark - apy)) / 100;
     assessed += excess;
   }
-  if (gain < 1) return null;
+  if (gain < F2_MIN_YEARLY) return null;
   return {
     key: "F2",
     code: "F2",

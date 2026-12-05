@@ -43,7 +43,8 @@ describe("when to get a pro", () => {
     const s = proSignals(p).find((x) => x.id === "planner")!;
     expect(s.why).toContain("$58,000");
     expect(s.how.join(" ")).toContain("fiduciary");
-    expect(ids(p)).toContain("tax");
+    // Moving an old plan is a planner question; a direct rollover alone isn't a reason to hire a preparer.
+    expect(ids(p)).not.toContain("tax");
   });
   it("names kinds of professional, never a firm or a product", () => {
     const text = JSON.stringify(proSignals(sampleProfile()));

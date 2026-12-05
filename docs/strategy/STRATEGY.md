@@ -136,3 +136,5 @@ These bars are judgment calls, set *before* the data comes in so we can't move t
 - [NAMING.md](NAMING.md): "WellStack" is a working title; the shortlist and how to test it.
 - [INTERVIEW_SCRIPT.md](INTERVIEW_SCRIPT.md): customer interviews.
 - [CONCIERGE_AUDIT.md](CONCIERGE_AUDIT.md) and [concierge-audit-tracker.csv](concierge-audit-tracker.csv): a manual Money Found audit for 20 people.
+- [AUDIT_RECRUITING.md](AUDIT_RECRUITING.md): screener, outreach messages and the mix of participants to aim for.
+- [AUDIT_DRY_RUN.md](../review/AUDIT_DRY_RUN.md): a practice run on invented profiles. **Not evidence.**

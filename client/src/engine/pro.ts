@@ -89,7 +89,6 @@ export function proSignals(p: Profile): ProSignal[] {
   // ---------- taxes that go beyond a W-2 ----------
   const taxReasons = [
     p.about.incomeStability === "variable" ? "pay that varies (if any of it is freelance or contract work, you may owe quarterly estimated tax)" : "",
-    p.jobChange && (p.jobChange.leaving.oldPlanBalance ?? 0) > 0 ? "an old 401(k) you may move" : "",
     (p.benefits.educationPaid ?? 0) > 0 && (p.benefits.qualifyingChildren ?? 0) > 0 ? "education credits and children in the same return" : "",
   ].filter(Boolean);
   if (taxReasons.length)

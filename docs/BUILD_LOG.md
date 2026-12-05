@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 193 client + 24 server, passing |
+| Unit and property tests | 194 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -396,6 +396,32 @@ should say plainly when a person is worth more than an app. Nothing here counts 
   case is a product decision.
 - **Not verified from here:** the organisations and tools named (NFCC, VITA, BrokerCheck,
   the SEC adviser search, the CFP Board's list) are well known, but no page was read.
+
+## Audit kit and a practice run
+
+The concierge audit is still what decides whether to build further. This gets it ready to run.
+
+- **Owed runs each session** ([CONCIERGE_AUDIT.md](strategy/CONCIERGE_AUDIT.md)): one vault
+  per participant on the facilitator's device, numbers typed in, nothing linked. The checklist
+  now covers every move built since the plan was written (F11–F15, fees, old plans, the pro
+  signal). When the facilitator disagrees with Owed, that is recorded as a finding.
+- **Recruiting** ([AUDIT_RECRUITING.md](strategy/AUDIT_RECRUITING.md)): a screener for the
+  first five years of work, a target mix by situation, and outreach messages that promise no
+  dollar figure.
+- **Scoring:** `scripts/audit-score.ts` reads the tracker and checks it against the go bars,
+  with yearly and one-time money kept apart and F8 never counted. Its tests
+  (`npx tsx --test scripts/audit-score.test.ts`) include quoted amounts, and an empty
+  template scores nothing and claims nothing.
+- **Practice run** ([AUDIT_DRY_RUN.md](review/AUDIT_DRY_RUN.md)): 18 invented profiles
+  through the real engine, labelled as not evidence. It led to two fixes:
+  - **Idle cash (F2)** needs at least $25 a year before it shows, after $3–$12 moves appeared
+    on most profiles.
+  - **The tax-pro signal** no longer fires for any old 401(k).
+
+  It also confirmed that the EITC age floor and the Saver's Credit limit work, and showed the
+  match move is the only money found for someone short each month.
+- **Research:** STRATEGY.md has a section on the advice gap, with every figure marked as not
+  yet checked against its source.
 
 ## Suggested next steps
 

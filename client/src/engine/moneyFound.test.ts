@@ -223,3 +223,17 @@ describe("older vaults", () => {
     expect(() => moneyFound(p, TODAY)).not.toThrow();
   });
 });
+
+describe("idle cash floor", () => {
+  it("doesn't offer a move worth less than $25 a year", async () => {
+    const { emptyProfile } = await import("./types");
+    const { F2_MIN_YEARLY } = await import("./moneyFound");
+    const p = emptyProfile();
+    p.income = { monthlyNet: 3000, grossAnnual: 50000 };
+    p.expenses = [{ id: "r", name: "Rent", monthly: 2000, kind: "need" }];
+    p.accounts = [{ id: "c", name: "Checking", type: "cash", kind: "checking", balance: 2400, apy: 0 }];
+    expect(moneyFound(p, "2026-12-05").open.some((o) => o.code === "F2")).toBe(false);
+    p.accounts[0].balance = 2000 + Math.ceil((F2_MIN_YEARLY / 3) * 100);
+    expect(moneyFound(p, "2026-12-05").open.find((o) => o.code === "F2")!.amount).toBeGreaterThanOrEqual(F2_MIN_YEARLY);
+  });
+});

@@ -1,6 +1,6 @@
 # Concierge Money Found audit (Phase 0)
 
-Do by hand, for 20 people, what the product would do. This tests the riskiest assumption:
+Do with 20 people, one at a time, what the product would do for them. (Updated December 2026: Owed now runs each session; the plan was first written for a by-hand audit.) This tests the riskiest assumption:
 **is there enough money on the table to justify the fee?**
 
 ## Setup
@@ -16,25 +16,46 @@ Do by hand, for 20 people, what the product would do. This tests the riskiest as
 - **Guardrails apply** (GUARDRAILS.md): name no funds, banks, cards or insurers. Explain each
   opportunity as general information. Use "you could", not "you should".
 
-## Session checklist
+## Before the sessions
 
-Work through each item in [PRODUCT_SPEC.md](PRODUCT_SPEC.md) §2 F1–F8. For each one, record
-whether it applies, the inputs, the conservative $/yr (honesty rules, spec §2), and the
-effort.
+- **Recruit** with [AUDIT_RECRUITING.md](AUDIT_RECRUITING.md): screener, outreach messages
+  and the mix to aim for.
+- **Practise** on the invented profiles in
+  [AUDIT_DRY_RUN.md](../review/AUDIT_DRY_RUN.md) (not evidence; it shows what the engine finds
+  and where it asks questions).
+- **One Owed vault per participant**, on the facilitator's device, username = participant ID
+  (P01…). Nothing is linked: you type what they read out. Delete the vaults when the study ends.
 
-1. **F1 Match:** open their benefits portal. Contribution %, exact match formula, salary,
-   vesting.
-2. **F2 Idle cash:** balances and current rates. Compare with the current 3-month T-bill
-   yield; note the date and the source.
-3. **F3 Debt:** balances, APRs, minimums. Run the WellStack debt planner.
-4. **F4 Saver's Credit:** income, filing status, contributions (current-year IRS figures).
-5. **F5 HSA:** plan type, employer HSA contribution.
-6. **F6 Subscriptions:** go through last month's statement together.
-7. **F7 Unclaimed property:** search the official state database together.
-8. **F8 Earning power:** occupation and metro, compared with the BLS median. Shown only, not
-   counted.
+## Session checklist (Owed runs it)
 
-End with their top three actions, in their own words. Ask which they will do this week.
+You type the participant's numbers into Owed while they look things up. Owed does the math the
+same way every time, and the session also tests the app on real people. Record in the tracker
+what Owed shows for each move; if you disagree with Owed, record both and say why in
+`assumption_notes`. That disagreement is a finding.
+
+1. **The four questions** (Owed's onboarding): pay, spending, accounts, debts.
+2. **F1 Match:** benefits portal. Contribution %, exact match formula (tiers), salary.
+3. **F11 Student-loan match:** does the plan match student loan payments? Ask HR or look in
+   the plan's summary if they don't know.
+4. **F2 Idle cash:** balances and the rate each account pays. Owed compares with its dated
+   T-bill benchmark and ignores gaps under $25 a year.
+5. **F3 Debt:** balances, APRs, minimums.
+6. **F5 HSA:** plan type, whether the employer deposits into an HSA, whether they've opened one.
+7. **Tax moves (F4, F12, F13):** filing status, children, whether last year's return claimed
+   the EITC, tuition paid this year. Owed asks these last; note if the participant balks.
+8. **F6 and F14, subscriptions and fees:** go through last month's statement together and type
+   in recurring charges. Fees: count from the statement; Owed's F14 needs linked transactions,
+   so record fees by hand with the amount and kind.
+9. **F7 Forgotten money:** search the official state site together (and the DOL Lost and Found
+   for old plans). Record any amount shown.
+10. **F15 Job change:** only if they're leaving or just left a job. Unvested match and vesting
+    date, FSA balance, old plan balance.
+11. **F8 Earning power:** occupation and metro, compared with the BLS median. Shown only, never
+    counted.
+12. **When to get a pro:** note any signal Owed shows and whether the participant agrees it fits.
+
+End with their top three actions, in their own words. Ask which they'll do this week, and
+mark those in Owed (nothing else) so the follow-up can compare.
 
 ## 30-day follow-up (message + 10-minute call)
 
@@ -45,7 +66,11 @@ End with their top three actions, in their own words. Ask which they will do thi
 ## Results
 
 Use [concierge-audit-tracker.csv](concierge-audit-tracker.csv), one row per participant per
-opportunity.
+opportunity. Put yearly values in `identified_usd_per_yr` and one-time values (F4, F7, F12,
+F13, F15) in `one_time_usd`, never both; this keeps the two totals apart, as in the app.
+
+Score it with `npx tsx scripts/audit-score.ts docs/strategy/concierge-audit-tracker.csv`. It
+computes the measures below and the share by move; F8 rows are never counted.
 
 | Measure | Go bar |
 |---|---|
