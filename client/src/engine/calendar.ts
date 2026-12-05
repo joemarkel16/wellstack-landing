@@ -165,7 +165,16 @@ export function moneyCalendar(p: Profile, mf: MoneyFound, today: string): MoneyD
 
 // ---------- iCalendar export (RFC 5545), built on the device ----------
 
-const escapeText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+// Names can come from a bank's data (merchant names), so any line break, including a lone CR,
+// becomes an escaped "\n" and other control characters are dropped: no injected properties.
+const escapeText = (s: string) =>
+  s
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r\n|\r|\n|\u2028|\u2029/g, "\\n")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, "");
 
 /** Fold lines longer than 75 octets (RFC 5545 §3.1). */
 function fold(line: string): string {

@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 166 client + 24 server, passing |
+| Unit and property tests | 167 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -298,6 +298,12 @@ the user's own moves.
   - A Chromium walk that downloads the file and checks its contents: axe found no violations.
   - The walk caught two wrong claims, both fixed: the April entry said "IRA and HSA" for a user
     with no HSA yet, and mentioned the Saver's Credit to someone over its income limit.
+- **Fixed in self-review: calendar-file injection.** Merchant names come from the bank data
+  provider and end up in calendar entries. The escaping handled newlines but not a lone
+  carriage return, which some calendar apps treat as a line break, so a crafted name could
+  have added extra lines to the file. Every line break (CR, LF, Unicode separators) is now
+  escaped and other control characters are dropped. A test feeds a name built to inject an
+  event and checks for one event, one summary and no stray CR.
 - **Not built:** push reminders. They still need a native shell or a web-push service; the
   calendar file covers the same need for now.
 

@@ -112,7 +112,7 @@ export function Subscriptions({ m, go, toast }: { m: Model; go: Go; toast: (t: s
       <form className="ow-answer" onSubmit={add}>
         <span>Add one by hand</span>
         <div style={{ display: "flex", gap: 8 }}>
-          <input className="ow-input" style={{ height: 44, fontSize: 16 }} aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="ow-input" style={{ height: 44, fontSize: 16 }} aria-label="Name" placeholder="Name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           <input className="ow-input" style={{ height: 44, fontSize: 16, width: 110 }} inputMode="decimal" aria-label="Monthly cost, $" placeholder="$ /mo" value={amount} onChange={(e) => setAmount(e.target.value)} />
           <button className="ow-btn sm" type="submit" disabled={!name.trim() || !(n > 0)}>Add</button>
         </div>

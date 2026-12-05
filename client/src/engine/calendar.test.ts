@@ -93,3 +93,16 @@ describe("calendar file", () => {
     expect(odd.replace(/\r\n /g, "")).toContain("é".repeat(80));
   });
 });
+
+describe("calendar file safety", () => {
+  it("can't be given extra properties through a name with line breaks", () => {
+    const evil = "Gym\rEND:VEVENT\r\nBEGIN:VEVENT\nSUMMARY:Pay now x\u0007";
+    const ics = toIcs([{ id: "x", date: "2027-01-01", title: evil, detail: evil, kind: "renewal" }], "2026-12-07T00:00:00Z");
+    const lines = ics.replace(/\r\n /g, "").split("\r\n"); // unfold, then real lines only
+    expect(lines.filter((l) => l === "BEGIN:VEVENT")).toHaveLength(1);
+    expect(lines.filter((l) => l.startsWith("SUMMARY:"))).toHaveLength(1);
+    expect(lines.filter((l) => l.startsWith("END:VEVENT"))).toHaveLength(1);
+    expect(ics).not.toMatch(/\r(?!\n)/);
+    expect(ics).not.toContain("\u0007");
+  });
+});
