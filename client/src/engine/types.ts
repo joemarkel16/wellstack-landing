@@ -157,6 +157,8 @@ export interface Benefits {
   educationPaid?: number;
   /** The student is in their first four years of college, at least half-time (AOTC). */
   educationFirstFour?: boolean;
+  /** Month the employer's open enrollment usually starts (1–12), if the user told us. */
+  openEnrollmentMonth?: number;
 }
 
 export interface Recurring {

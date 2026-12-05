@@ -4,6 +4,7 @@ import { monthName } from "../engine/zeroDay";
 import { fmt, firstName, greeting, longDate, type Model } from "./model";
 import { Answer } from "./Answer";
 import { recurringTotals } from "../engine/spending";
+import { upcoming } from "./Calendar";
 import { Ico } from "./ui";
 import type { Go } from "./OwedApp";
 
@@ -169,6 +170,23 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
           <Ico name="chev" />
         </button>
       )}
+
+      {!empty && (() => {
+        const next = upcoming(m).slice(0, 2);
+        return (
+          <section>
+            <div className="ow-section-title"><span>Coming up</span></div>
+            {next.length === 0 && <p className="muted" style={{ padding: "8px 0" }}>Nothing in the next six weeks.</p>}
+            {next.map((e) => (
+              <button key={e.id} className="ow-row" onClick={() => go(e.target ?? { name: "calendar" })}>
+                <span className="l"><span>{e.title}</span><small>{new Date(e.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</small></span>
+                <Ico name="chev" />
+              </button>
+            ))}
+            <button className="ow-btn ghost block" style={{ marginTop: 12 }} onClick={() => go({ name: "calendar" })}>See the year</button>
+          </section>
+        );
+      })()}
 
       {mf.questions.length > 0 && (
         <section>

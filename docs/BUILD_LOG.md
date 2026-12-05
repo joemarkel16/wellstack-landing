@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 154 client + 24 server, passing |
+| Unit and property tests | 164 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -259,6 +259,38 @@ The last item from the "more value" list.
   - A Chromium walk through Accounts, Home, Recurring charges, the still-charging move and the
     fees move: axe found no violations and there were no page errors.
   - THREAT_MODEL T8 and PROTOCOL §12 cover transactions.
+
+## Money calendar
+
+Also from the "more value" list: the benefits calendar, broadened to every date that matters for
+the user's own moves.
+
+- **What's on it, for the next 12 months.** Each date is fixed by law or comes from the user's
+  own data:
+  - Set the 401(k) rate before the first paycheck (if the match move is open).
+  - Check withholding (each January).
+  - W-2s arrive by January 31, plus the 1098-T if tuition was paid.
+  - The 2026 filing deadline, April 15, 2027. It names the tax moves to claim on that return,
+    and notes that refunds with the EITC can't come before mid-February.
+  - The last day for 2026 IRA and HSA contributions, naming only accounts the user has. It
+    mentions the Saver's Credit only when it applies.
+  - Open enrollment, once the user picks the month, with a checklist built from their open
+    items.
+  - Searching a state again a year after the last search.
+  - Renewals of monthly charges in the next month, so you can cancel before you're charged.
+- **Home** shows the next two dates under "Coming up".
+- **Add to calendar.** One date or all of them, as a standard .ics file built on the device.
+  Nothing is sent anywhere. The screen notes that calendar entries are visible to whoever can
+  see your calendar.
+- **The filing deadline** is computed from IRC §6072(a): April 15, 2027 is a Thursday, so it
+  doesn't move.
+- **Checked.**
+  - 10 tests, including RFC 5545 folding at 75 octets with multi-byte text, escaping, and CRLF.
+  - A Chromium walk that downloads the file and checks its contents: axe found no violations.
+  - The walk caught two wrong claims, both fixed: the April entry said "IRA and HSA" for a user
+    with no HSA yet, and mentioned the Saver's Credit to someone over its income limit.
+- **Not built:** push reminders. They still need a native shell or a web-push service; the
+  calendar file covers the same need for now.
 
 ## Suggested next steps
 

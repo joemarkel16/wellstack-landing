@@ -43,6 +43,7 @@ export function You({ m, go, panel, accent, setAccent }: { m: Model; go: Go; pan
   const rows: { label: string; sub: string; to: Parameters<Go>[0] }[] = [
     { label: "All accounts", sub: "Connect, refresh, disconnect", to: { name: "accounts" } },
     { label: "Forgotten money", sub: "Unclaimed property and old workplace plans", to: { name: "forgotten" } },
+    { label: "Money calendar", sub: "Tax dates, renewals, open enrollment", to: { name: "calendar" } },
     { label: "Recurring charges", sub: "Subscriptions, price rises, charges after cancelling", to: { name: "subscriptions" } },
     { label: "Your numbers", sub: "Pay, spending, benefits, balances", to: { name: "you", panel: "profile" } },
     { label: "Debt payoff planner", sub: "Avalanche or snowball, month by month", to: { name: "you", panel: "debt" } },

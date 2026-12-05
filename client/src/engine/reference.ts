@@ -144,6 +144,18 @@ export const EDUCATION_CREDITS: Dated<{
   retrieved: "primary",
 };
 
+/**
+ * Due date for 2026 individual returns: April 15 (IRC §6072(a)), moved only if it falls on a
+ * weekend or a DC holiday. April 15, 2027 is a Thursday and Emancipation Day is Friday April 16,
+ * so it doesn't move. IRA and HSA contributions for 2026 can be made until this date.
+ */
+export const FILING_DEADLINE_2026: Dated<string> = {
+  value: "2027-04-15",
+  asOf: "2026-12-05",
+  source: "IRC §6072(a); calendar check for 2027",
+  retrieved: "primary",
+};
+
 /** The IRS's own withholding check, which runs in the browser and saves nothing. */
 export const WITHHOLDING_ESTIMATOR = "https://www.irs.gov/individuals/tax-withholding-estimator";
 
