@@ -35,17 +35,19 @@ describe("account linking", () => {
   let provider: AggregatorProvider;
   let app: ReturnType<typeof createApp>;
   let auth: { Authorization: string };
+  let authVerifier: string;
 
   beforeEach(async () => {
     store = new MemoryStore();
     provider = new SandboxProvider();
     app = createApp({ store, decoySecret: Buffer.alloc(32, 7), provider, tokenBox: new TokenBox(Buffer.alloc(32, 9)) });
+    authVerifier = rb(32);
     const res = await request(app)
       .post("/api/auth/register")
       .send({
         username: "maya",
         kdf: { alg: "PBKDF2-SHA256+SK", iterations: 600_000, salt: rb(16) },
-        authVerifier: rb(32),
+        authVerifier,
         wrappedDek: rb(60),
         recovery: { verifier: rb(32), wrappedDek: rb(60) },
       })
@@ -133,6 +135,27 @@ describe("account linking", () => {
     await request(app).delete(`/api/link/${id}`).set(auth).expect(204);
     expect((await request(app).get("/api/links").set(auth)).body.links).toHaveLength(0);
     expect((await request(app).get("/api/sync").set(auth)).body.sealed).toHaveLength(0);
+  });
+
+  it("caps the number of links", async () => {
+    const d = await device();
+    await request(app).put("/api/link/key").set(auth).send({ publicKey: d.publicKey, wrappedPrivateKey: d.wrappedPrivateKey }).expect(204);
+    for (let i = 0; i < 20; i++) await request(app).post("/api/link/exchange").set(auth).send({ publicToken: "sandbox-public-bank" }).expect(201);
+    const r = await request(app).post("/api/link/exchange").set(auth).send({ publicToken: "sandbox-public-bank" }).expect(409);
+    expect(r.body.error).toBe("TOO_MANY_LINKS");
+  });
+
+  it("revokes provider access when the account is deleted", async () => {
+    const d = await device();
+    await request(app).put("/api/link/key").set(auth).send({ publicKey: d.publicKey, wrappedPrivateKey: d.wrappedPrivateKey }).expect(204);
+    await request(app).post("/api/link/exchange").set(auth).send({ publicToken: "sandbox-public-card" }).expect(201);
+    const revoked: string[] = [];
+    provider.revoke = async (t) => {
+      revoked.push(t);
+    };
+    await request(app).delete("/api/account").set(auth).send({ authVerifier }).expect(204);
+    expect(revoked).toHaveLength(1);
+    expect(revoked[0]).toMatch(/^sandbox-access-card-/);
   });
 
   it("refuses a bad public token and another user's link", async () => {

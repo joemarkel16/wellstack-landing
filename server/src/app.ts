@@ -56,6 +56,8 @@ const schemas = {
   exchange: z.object({ publicToken: z.string().min(8).max(200) }),
 };
 
+/** Institutions one user may connect; bounds the user record and provider calls. */
+const MAX_LINKS = 20;
 /** Minimum gap between syncs of one link; each sync costs a provider call. */
 const SYNC_INTERVAL_MS = 60_000;
 /** Sealed blobs waiting for the client; older ones are replaced, not piled up. */
@@ -313,6 +315,7 @@ export function createApp(opts: AppOptions) {
     const body = parse(schemas.exchange, req.body);
     const u = await loadUser(req);
     if (!u.sealKey) throw new HttpError(409, "NO_SEAL_KEY", "Set up a sealing key before linking.");
+    if ((u.links ?? []).length >= MAX_LINKS) throw new HttpError(409, "TOO_MANY_LINKS", `You can connect up to ${MAX_LINKS} institutions.`);
     let exchanged: Awaited<ReturnType<AggregatorProvider["exchange"]>>;
     try {
       exchanged = await provider.exchange(body.publicToken);
@@ -375,6 +378,10 @@ export function createApp(opts: AppOptions) {
     const body = parse(schemas.deleteAccount, req.body);
     const u = await loadUser(req);
     await guardedCheck(req, u.username, () => checkVerifier(body.authVerifier, u.auth));
+    // Revoke provider access first, so no read access outlives the account.
+    await Promise.all(
+      (u.links ?? []).map((l) => Promise.resolve().then(() => provider.revoke(tokenBox.open(l.token, `${u.id}|${l.id}`))).catch(() => {})),
+    );
     await store.deleteUser(u.id);
     sessions.revokeAllFor(u.id);
     res.status(204).end();

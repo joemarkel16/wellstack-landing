@@ -204,7 +204,8 @@ banks with X".
 
 **Abuse limits:** manual sync at most once a minute per link. A failing provider marks the link
 `needs_reconnect` and does nothing else. Unlinking revokes the token with the provider and
-deletes the link and its sealed blobs.
+deletes the link and its sealed blobs. Deleting the account revokes every link's token first.
+There are at most 20 links per user.
 
 **Status: Mitigated** (sealed at rest, tokens encrypted, read-only). **Accepted** (in-memory
 exposure during a fetch, which is inherent). **Open** (KMS integration and the real provider's

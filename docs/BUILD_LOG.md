@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 107 client + 19 server, passing |
+| Unit and property tests | 107 client + 21 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -94,6 +94,8 @@ The E2E run covers:
   invisible.
 - **CSS variable collision.** The new and old stylesheets both define variables with the same
   names, which caused contrast failures in the legacy Security Center.
+- **Self-review of the link routes.** Two gaps turned up. Links per user were uncapped; they're
+  now capped at 20. Deleting the account didn't revoke provider tokens; it now does, first.
 - **Silent e2e exit.** When the server refused to start, the e2e exited 0 without running
   anything. It now fails loudly.
 
