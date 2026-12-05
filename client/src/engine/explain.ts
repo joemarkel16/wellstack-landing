@@ -41,10 +41,10 @@ const fromDated = (d: Dated<unknown>, checked = "2026-12-05"): Source => ({
 export const SOURCES: Partial<Record<OpportunityCode, Source>> = {
   F2: fromDated(TBILL_3M),
   F4: fromDated(SAVERS_CREDIT_2026),
-  F6: { text: "Fair Credit Billing Act, 15 U.S.C. §1666 (credit card billing disputes)", verified: false },
+  F6: { text: "Fair Credit Billing Act, 15 U.S.C. §1666 (correction of billing errors on credit accounts)", verified: true, checked: "2026-12-05" },
   F7: { text: "U.S. Department of Labor Retirement Savings Lost and Found; NAUPA state programs", verified: true, checked: "2026-12-05" },
-  F11: { text: "SECURE 2.0 Act §110 (student loan payments treated as elective deferrals)", verified: false },
+  F11: { text: "SECURE 2.0 Act §110: an employer contribution made on account of a student loan payment counts as a matching contribution (26 U.S.C. §401(m)(4)(A)(iii), (m)(13)); plan years from 2024", verified: true, checked: "2026-12-05" },
   F12: fromDated(EITC_2026),
   F13: fromDated(EDUCATION_CREDITS),
-  F14: { text: "Regulation E, 12 CFR §1005.17 (overdraft opt-in for ATM and one-time debit card transactions)", verified: false },
+  F14: { text: "Regulation E, 12 CFR §1005.17 (overdraft opt-in for ATM and one-time debit card transactions)", verified: true, checked: "2026-12-05" },
 };

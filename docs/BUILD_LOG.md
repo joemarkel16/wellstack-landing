@@ -326,7 +326,8 @@ so Owed has to beat a generic tip, not an advisor.
 
   Moves based only on the user's own figures, like their match formula or balances, show none.
 - **To verify by hand:** the three legal citations marked "Not yet checked". The rules are
-  well established, but nobody has read the text from here.
+  well established, but nobody has read the text from here. *(Done 2026-12-05: see "Legal
+  citations checked" below.)*
 - **Checked.** axe on every move screen walked; it caught a contrast failure on the "Not yet
   checked" label, now fixed.
 
@@ -516,6 +517,25 @@ crashes or broken numbers; six problems, five fixed:
   once child credits are counted. Needs a tax reviewer.
 - **Checked.** 215 client tests (15 new, `edgeFixes.test.ts`); the take-home check and the
   two-jobs question walked through in the browser.
+
+## Legal citations checked
+
+The three citations marked "Not yet checked" were read from official text on 2026-12-05 and
+now show "Checked" with that date. law.cornell.edu and congress.gov aren't reachable from this
+environment, so the sources were the Office of the Law Revision Counsel's US Code XML (release
+point Pub. L. 119-149) and the eCFR API (title 12 as of 2026-12-02).
+
+- **F6, 15 U.S.C. §1666**, "Correction of billing errors": Title III of Pub. L. 93-495, known
+  as the Fair Credit Billing Act. Label changed from "credit card billing disputes" to
+  "correction of billing errors on credit accounts", closer to the section's scope.
+- **F14, 12 CFR §1005.17(b)**: no overdraft fee on an ATM or one-time debit card transaction
+  unless the consumer opted in. Matches the label as written.
+- **F11, SECURE 2.0 §110** (Pub. L. 117-328, div. T): added 26 U.S.C. §401(m)(4)(A)(iii) and
+  (m)(13), under which an employer contribution made on account of a qualified student loan
+  payment is treated as a matching contribution, for plan years beginning after December 31,
+  2023. The old label said the loan payments are treated as elective deferrals, which isn't
+  the statute's wording; corrected.
+- The Treasury-bill benchmark stays "Not yet checked" (a market figure, not a rule).
 
 ## Suggested next steps
 
