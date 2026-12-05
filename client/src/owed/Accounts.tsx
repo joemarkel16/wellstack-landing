@@ -67,6 +67,22 @@ export function Accounts({ m, go, toast }: { m: Model; go: Go; toast: (t: string
     }
   };
 
+  const share = async (link: LinkView, enabled: boolean) => {
+    const l = linker();
+    if (!l) return;
+    setBusy(link.id);
+    setError(null);
+    try {
+      const next = await l.setTransactions(link.id, enabled);
+      setLinks((ls) => ls?.map((x) => (x.id === next.id ? next : x)) ?? ls);
+      toast(enabled ? `Reading ${link.institution.name} transactions on this device.` : `Stopped. What they showed is gone from your vault.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't change that.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const disconnect = async (link: LinkView) => {
     const l = linker();
     if (!l) return;
@@ -86,6 +102,9 @@ export function Accounts({ m, go, toast }: { m: Model; go: Go; toast: (t: string
   const linkedIds = new Set(links?.map((l) => l.institution.id));
   const manual = [...m.profile.accounts, ...m.profile.debts].filter((x) => !x.source?.linkId);
   const countFor = (id: string) => [...m.profile.accounts, ...m.profile.debts].filter((x) => x.source?.linkId === id).length;
+  // Transactions are offered where spending happens: cash accounts and cards.
+  const spends = (id: string) =>
+    m.profile.accounts.some((a) => a.source?.linkId === id && a.type === "cash") || m.profile.debts.some((d) => d.source?.linkId === id && d.kind === "card");
 
   return (
     <>
@@ -108,7 +127,8 @@ export function Accounts({ m, go, toast }: { m: Model; go: Go; toast: (t: string
         {links === null && <p className="muted">Loading…</p>}
         {links?.length === 0 && <p className="muted" style={{ padding: "8px 0" }}>Nothing connected yet.</p>}
         {links?.map((l) => (
-          <div key={l.id} className="ow-row">
+          <div key={l.id} className="ow-link-block">
+          <div className="ow-row">
             <span className="l">
               <span>{l.institution.name}</span>
               <small>
@@ -121,7 +141,20 @@ export function Accounts({ m, go, toast }: { m: Model; go: Go; toast: (t: string
               <button className="ow-btn danger sm" onClick={() => disconnect(l)} disabled={busy === l.id}>Disconnect</button>
             </span>
           </div>
+          {spends(l.id) && (
+            <button className="ow-switch" role="switch" aria-checked={!!l.transactions} disabled={busy === l.id} onClick={() => share(l, !l.transactions)}>
+              <span className="track" aria-hidden="true" />
+              Find subscriptions and fees in transactions
+            </button>
+          )}
+          </div>
         ))}
+        {links?.some((l) => spends(l.id)) && (
+          <p className="ow-info" style={{ marginTop: 8 }}>
+            Off unless you turn it on. When on, we fetch 120 days of transactions, sealed to this device like your balances. Your device finds recurring charges and bank
+            fees and keeps only those; the transactions are discarded. Our server sees them in memory while fetching, as it does balances.
+          </p>
+        )}
       </section>
       <button className="ow-btn block" onClick={openPicker}><Ico name="plus" /> Connect an account</button>
 

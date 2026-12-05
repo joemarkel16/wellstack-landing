@@ -93,6 +93,20 @@ async function lockVault(page) {
   log('synced balances in plaintext on server?', /Roth IRA|uninvested|2850|620/.test(linked));
   await page.screenshot({ path: out + 'owed-accounts.png', fullPage: true });
 
+  // Transactions: off by default; turned on for a bank, reduced on the device, never in plaintext.
+  await page.getByRole('button', { name: 'Connect an account' }).click();
+  await page.getByRole('button', { name: /Sandbox Bank/ }).click();
+  await page.getByRole('switch', { name: /subscriptions and fees/ }).waitFor({ timeout: 20000 });
+  log('transactions off by default:', (await page.getByRole('switch').getAttribute('aria-checked')) === 'false');
+  await page.getByRole('switch').click();
+  await page.getByText(/Reading Sandbox Bank transactions/).waitFor({ timeout: 20000 });
+  await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
+  const withTx = fs.readFileSync(DB, 'utf8');
+  log('transactions sealed and consumed:', (JSON.parse(withTx).users[0].sealed || []).length === 0);
+  log('merchants or fees in plaintext on server?', /Video streaming|Meal kit|Overdraft|Grocery store|Payroll/.test(withTx));
+  await page.getByRole('navigation').getByRole('button', { name: 'Found' }).click();
+  log('recurring charges found on device:', await page.getByRole('button', { name: /recurring charge|charged you after you cancelled/ }).count() > 0);
+
   // Forgotten money: record a find and claim it; names and amounts stay inside the vault.
   await page.getByRole('navigation').getByRole('button', { name: 'Found' }).click();
   await page.getByRole('button', { name: /Look for money in your name/ }).click();

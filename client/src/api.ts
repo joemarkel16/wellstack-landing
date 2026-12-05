@@ -78,6 +78,7 @@ export const api = {
   exchange: (publicToken: string) => call<{ link: LinkView }>("POST", "/link/exchange", { publicToken }),
   syncLink: (id: string) => call<{ link: LinkView; skipped?: boolean }>("POST", `/link/${encodeURIComponent(id)}/sync`),
   unlink: (id: string) => call<void>("DELETE", `/link/${encodeURIComponent(id)}`),
+  setTransactions: (id: string, enabled: boolean) => call<{ link: LinkView }>("PUT", `/link/${encodeURIComponent(id)}/transactions`, { enabled }),
   pendingSync: () => call<{ sealed: { id: string; linkId: string; createdAt: string; blob: Sealed; context: string }[] }>("GET", "/sync"),
   ackSync: (id: string) => call<void>("DELETE", `/sync/${encodeURIComponent(id)}`),
 };
@@ -93,5 +94,7 @@ export interface LinkView {
   institution: { id: string; name: string };
   createdAt: string;
   lastSyncAt?: string;
+  /** Transactions shared for this link (off by default). */
+  transactions?: boolean;
   status: "ok" | "needs_reconnect";
 }

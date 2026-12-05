@@ -19,8 +19,10 @@ export interface Profile {
   goals: Goal[];
   /** Workplace benefits and tax facts used by Money Found (F4, F5). */
   benefits: Benefits;
-  /** Recurring charges the user tracks (F6). */
+  /** Recurring charges, typed in or found in linked transactions (F6). */
   recurring: Recurring[];
+  /** Bank fees seen in linked transactions, one summary per link (F14). Never raw transactions. */
+  fees: FeeSummary[];
   /** Money Found log: what was identified, captured or dismissed, and when. */
   found: FoundEntry[];
   /** Month-end net worth snapshots, oldest first (for Zero Day and recaps). */
@@ -160,10 +162,34 @@ export interface Benefits {
 export interface Recurring {
   id: string;
   name: string;
+  /** Monthly cost; weekly charges are converted (× 52 / 12). */
   monthly: number;
   status: "active" | "cancelled";
   /** ISO date the user cancelled it. */
   cancelledAt?: string;
+  /** Found in a linked account's transactions; `key` is the normalized merchant. */
+  source?: { linkId: string; key: string };
+  cadence?: "monthly" | "weekly";
+  /** Last charge seen. */
+  lastSeen?: string;
+  /** Monthly cost before a price rise, and when the higher price first appeared. */
+  previousMonthly?: number;
+  priceRoseAt?: string;
+  /** The user looked at it and chose to keep it. */
+  keptAt?: string;
+  /** First charge seen after the user said they cancelled. */
+  stillChargingSince?: string;
+}
+
+export type FeeKind = "maintenance" | "overdraft" | "atm" | "other";
+
+/** What one link's transactions showed about fees. Derived on the device; the transactions are not kept. */
+export interface FeeSummary {
+  linkId: string;
+  /** When the transactions were fetched. */
+  asOf: string;
+  windowDays: number;
+  items: { kind: FeeKind; count: number; total: number; latestAmount: number; lastDate: string }[];
 }
 
 export type FoundStatus = "identified" | "captured" | "dismissed";
@@ -237,6 +263,7 @@ export function normalizeProfile(raw: Profile): Profile {
     income: { ...base.income, ...raw.income },
     benefits: { ...base.benefits, ...raw.benefits },
     recurring: Array.isArray(raw.recurring) ? raw.recurring : [],
+    fees: Array.isArray(raw.fees) ? raw.fees : [],
     found: Array.isArray(raw.found) ? raw.found : [],
     history: Array.isArray(raw.history) ? raw.history : [],
     forgotten: {
@@ -266,6 +293,7 @@ export function emptyProfile(): Profile {
       studentOrDependent: false,
     },
     recurring: [],
+    fees: [],
     found: [],
     history: [],
     forgotten: { places: [], employers: [] },

@@ -3,6 +3,7 @@ import { rhythm } from "../engine/streak";
 import { monthName } from "../engine/zeroDay";
 import { fmt, firstName, greeting, longDate, type Model } from "./model";
 import { Answer } from "./Answer";
+import { recurringTotals } from "../engine/spending";
 import { Ico } from "./ui";
 import type { Go } from "./OwedApp";
 
@@ -107,6 +108,24 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
           </div>
         </section>
       )}
+
+      {!empty && (() => {
+        const rt = recurringTotals(profile);
+        if (!rt.count && !rt.stillCharging.length) return null;
+        const rose = profile.recurring.filter((x) => x.status === "active" && x.previousMonthly !== undefined && x.previousMonthly < x.monthly).length;
+        return (
+          <button className="ow-link-card" onClick={() => go({ name: "subscriptions" })}>
+            <span className="ow-cal ow-cal-q" aria-hidden="true">↻</span>
+            <span className="grow">
+              <span style={{ fontWeight: 500 }}>
+                {rt.stillCharging.length ? `${rt.stillCharging[0].name} charged you after you cancelled` : `${fmt(rt.monthly)} a month on ${rt.count} recurring ${rt.count === 1 ? "charge" : "charges"}`}
+              </span>
+              <small>{rose ? `${rose} went up in price. Worth a look?` : "Keep what you use, cancel what you don't."}</small>
+            </span>
+            <Ico name="chev" />
+          </button>
+        );
+      })()}
 
       {!empty && (() => {
         const f = profile.forgotten;

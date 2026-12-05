@@ -1,4 +1,5 @@
 import { recordSnapshot, monthOf, netWorth } from "./zeroDay";
+import { dropTransactions, mergeTransactions, type Transaction } from "./spending";
 import type { Account, Debt, Profile } from "./types";
 
 /** What the server seals for one linked institution (mirrors server/src/aggregator.ts). */
@@ -18,7 +19,14 @@ export interface SyncPayload {
     contributionPct?: number;
   }[];
   debts: { externalId: string; name: string; kind: NonNullable<Debt["kind"]>; balance: number; apr: number; minPayment: number }[];
+  /** Only when the user turned transactions on for this link. Reduced on the device, never stored. */
+  transactions?: Transaction[];
+  transactionWindowDays?: number;
 }
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const validTransaction = (t: Transaction) =>
+  !!t && typeof t.name === "string" && t.name.length <= 200 && ISO_DATE.test(t.date) && typeof t.amount === "number" && Number.isFinite(t.amount) && Math.abs(t.amount) < 1e8;
 
 const finite = (n: unknown, lo: number, hi: number): n is number => typeof n === "number" && Number.isFinite(n) && n >= lo && n <= hi;
 
@@ -34,6 +42,8 @@ const finite = (n: unknown, lo: number, hi: number): n is number => typeof n ===
  *  - Out-of-range numbers from a provider are dropped, not clamped: a wrong number is worse than none.
  *  - A workplace plan's contribution rate updates retirement.contributionPct, which is how
  *    Money Found confirms the match move.
+ *  - Transactions, when present, are reduced to recurring charges and fee summaries
+ *    (spending.ts); the transactions themselves are not kept.
  *  - Records this month's net-worth snapshot.
  */
 export function mergeSync(p: Profile, s: SyncPayload, newId: () => string = () => crypto.randomUUID()): Profile {
@@ -90,11 +100,14 @@ export function mergeSync(p: Profile, s: SyncPayload, newId: () => string = () =
     debts,
     retirement: contributionPct !== undefined ? { ...p.retirement, contributionPct } : p.retirement,
   };
-  return { ...merged, history: recordSnapshot(p.history, monthOf(s.fetchedAt), netWorth(merged)) };
+  const withSpending = Array.isArray(s.transactions)
+    ? mergeTransactions(merged, s.linkId, s.transactions.filter(validTransaction), s.fetchedAt, finite(s.transactionWindowDays, 1, 730) ? s.transactionWindowDays : 120, newId)
+    : merged;
+  return { ...withSpending, history: recordSnapshot(p.history, monthOf(s.fetchedAt), netWorth(merged)) };
 }
 
 /** Remove everything a link brought in (on unlink). Manual items stay. */
 export function dropLink(p: Profile, linkId: string): Profile {
   const keep = <T extends { source?: { linkId?: string } }>(x: T) => x.source?.linkId !== linkId;
-  return { ...p, accounts: p.accounts.filter(keep), debts: p.debts.filter(keep) };
+  return dropTransactions({ ...p, accounts: p.accounts.filter(keep), debts: p.debts.filter(keep) }, linkId);
 }

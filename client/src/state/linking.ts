@@ -1,5 +1,6 @@
 import { api, type LinkView } from "../api";
 import { generateSealKey, openSealed, unwrapSealKey, type SealKey } from "../crypto/seal";
+import { dropTransactions } from "../engine/spending";
 import { dropLink, mergeSync, type SyncPayload } from "../engine/sync";
 import type { Profile } from "../engine/types";
 
@@ -55,6 +56,17 @@ export class Linker {
   async refresh(links: LinkView[]): Promise<void> {
     await Promise.all(links.map((l) => api.syncLink(l.id).catch(() => {})));
     await this.pull();
+  }
+
+  /**
+   * Share transactions for one link, or stop. Turning them on pulls at once; turning them off
+   * also forgets, on this device, what they showed.
+   */
+  async setTransactions(linkId: string, enabled: boolean): Promise<LinkView> {
+    const { link } = await api.setTransactions(linkId, enabled);
+    if (enabled) await this.pull();
+    else this.update((p) => dropTransactions(p, linkId));
+    return link;
   }
 
   async disconnect(linkId: string): Promise<void> {

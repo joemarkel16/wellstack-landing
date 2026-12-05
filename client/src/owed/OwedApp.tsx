@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession, useVault } from "../state/session";
 import { Accounts } from "./Accounts";
 import { Forgotten } from "./Forgotten";
+import { Subscriptions } from "./Subscriptions";
 import { Home } from "./Home";
 import { useBookkeeping, useModel } from "./model";
 import { Move } from "./Move";
@@ -22,6 +23,7 @@ export type Route =
   | { name: "recap"; month: string }
   | { name: "year" }
   | { name: "forgotten" }
+  | { name: "subscriptions" }
   | { name: "onboarding" }
   | { name: "you"; panel?: Panel };
 export type Go = (r: Route) => void;
@@ -74,6 +76,7 @@ export function OwedApp() {
       case "accounts": return <Accounts m={m} go={go} toast={setToast} />;
       case "recap": return <Recap m={m} month={route.month} go={go} />;
       case "forgotten": return <Forgotten m={m} go={go} />;
+      case "subscriptions": return <Subscriptions m={m} go={go} toast={setToast} />;
       case "year": return <Receipt m={m} username={username} />;
       case "onboarding": return <Onboarding m={m} go={go} />;
       case "you": return <You m={m} go={go} panel={route.panel} accent={accent} setAccent={setAccent} />;

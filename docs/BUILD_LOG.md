@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 137 client + 21 server, passing |
+| Unit and property tests | 154 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -215,6 +215,50 @@ Rather than pick one, the copy now says "a small balance", and the number is gon
     violations on any screen, and there were no page errors.
   - The full e2e passes.
   - The server's database never contains tuition, children or credit names in plaintext.
+
+## Subscriptions and bank fees from transactions (F6, F14)
+
+The last item from the "more value" list.
+
+- **Opt-in per institution.** Under All accounts, each bank or card gets a switch: "Find
+  subscriptions and fees in transactions". It's off by default. When on, the server fetches 120
+  days of transactions and seals them with the balances.
+- **The device reduces, then discards.**
+  - The device finds charges from the same merchant at a steady weekly or monthly rhythm, at
+    least three times and at a steady amount. Groceries and coffee don't qualify; rent,
+    transfers and pay are left out.
+  - It also totals fees by kind.
+  - The vault keeps only the merchant, the monthly cost, the last charge date and the fee
+    totals, never the transactions. A test checks that grocery and coffee names never reach
+    the vault.
+- **Recurring charges screen.** It lists every active charge with its monthly cost, and flags
+  price rises: "Went up from $13.99 to $15.99 on Oct 8". Each charge has "I cancelled it" and
+  "Keep", and you can add one by hand. A charge you typed in is matched to the one found in
+  transactions, not duplicated. Following the spec, cancelling is what counts as found.
+- **Charged after you cancelled.**
+  - If a cancelled charge shows up again more than three days later, it stops counting as
+    captured and becomes an open move: get the charges back, dispute them with the card issuer
+    if needed. In the sandbox, Maya's gym membership "cancelled" in July is still charging.
+  - Owed doesn't just log a cancellation; it watches for the next charge.
+- **Bank fees (F14).**
+  - **How it's counted.** A monthly fee seen at least twice counts for a year. Overdraft and
+    ATM fees count only as charged, never projected.
+  - **The steps.** Ask for a refund, find out what waives the monthly fee, and turn off
+    overdraft coverage for debit card and ATM purchases (banks need your opt-in to charge
+    those fees). No bank is named.
+  - **When it's shown and confirmed.** Only if a fee was charged in the last 60 days. It's
+    confirmed when two months pass without one.
+- **Turning it off** forgets what the transactions showed, except charges you acted on, and the
+  server drops anything sealed but not yet collected. Toggling can't be used to make the server
+  call the provider more than once a minute per link.
+- **Checked.**
+  - 17 client tests and 3 server tests.
+  - The e2e now turns transactions on for the sandbox bank. It confirms the switch is off by
+    default, that the sealed blobs are consumed, and that no merchant or fee name sits on the
+    server in plaintext.
+  - A Chromium walk through Accounts, Home, Recurring charges, the still-charging move and the
+    fees move: axe found no violations and there were no page errors.
+  - THREAT_MODEL T8 and PROTOCOL §12 cover transactions.
 
 ## Suggested next steps
 

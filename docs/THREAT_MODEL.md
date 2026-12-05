@@ -202,6 +202,23 @@ so the Accounts screen can list them), when each was linked and last synced, and
 sealed blobs are waiting. Not balances, account names or holdings. A DB thief learns "this user
 banks with X".
 
+**Transactions (opt-in per link, off by default).** These reveal far more than balances:
+where someone shops, what they subscribe to, when they're paid. So:
+
+- **Opt-in.** They're fetched only for a link where the user turned them on. The setting is
+  stored on the link (the server learns "this user shares transactions for X", nothing more).
+- **Sealed and bounded.** They're sealed exactly like balances, covering 120 days and at most
+  1,500 per fetch.
+- **Reduced on the device, then discarded.** The device turns them into recurring charges
+  (merchant, monthly cost, last charge date) and fee totals. The vault keeps only those.
+- **Turning them off** deletes any sealed blob not yet collected and removes what they showed
+  from the vault on the device. The only exceptions are charges the user acted on (cancelled
+  or kept), which stay as their own records.
+- **Same in-memory exposure as balances.** A malicious operator could read transactions in
+  memory during a fetch. The Accounts screen says so next to the switch.
+- **Throttled.** Toggling can't be used to make the server call the provider more than once a
+  minute per link.
+
 **Abuse limits:** manual sync at most once a minute per link. A failing provider marks the link
 `needs_reconnect` and does nothing else. Unlinking revokes the token with the provider and
 deletes the link and its sealed blobs. Deleting the account revokes every link's token first.

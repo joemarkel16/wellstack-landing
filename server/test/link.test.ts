@@ -165,4 +165,48 @@ describe("account linking", () => {
     await request(app).post("/api/link/not-a-link/sync").set(auth).expect(404);
     await request(app).delete("/api/link/not-a-link").set(auth).expect(404);
   });
+
+  describe("transactions", () => {
+    const pending = async () => (await request(app).get("/api/sync").set(auth).expect(200)).body.sealed as { id: string; blob: Sealed; context: string }[];
+    const latest = async (d: Awaited<ReturnType<typeof device>>) => {
+      const all = await pending();
+      return d.open(all[all.length - 1].blob, all[all.length - 1].context);
+    };
+
+    it("are off by default and fetched only after the user turns them on", async () => {
+      const d = await device();
+      await request(app).put("/api/link/key").set(auth).send({ publicKey: d.publicKey, wrappedPrivateKey: d.wrappedPrivateKey }).expect(204);
+      const { body } = await request(app).post("/api/link/exchange").set(auth).send({ publicToken: "sandbox-public-bank" }).expect(201);
+      expect(body.link.transactions).toBe(false);
+      expect((await latest(d)).transactions).toBeUndefined();
+
+      const on = await request(app).put(`/api/link/${body.link.id}/transactions`).set(auth).send({ enabled: true }).expect(200);
+      expect(on.body.link.transactions).toBe(true);
+      const payload = await latest(d);
+      expect(payload.transactions.length).toBeGreaterThan(50);
+      expect(payload.transactionWindowDays).toBe(120);
+      expect(payload.transactions.some((t: { category?: string }) => t.category === "fee")).toBe(true);
+
+      // Merchant names never sit in the user record in plaintext.
+      expect(JSON.stringify(await store.getUserByName("maya"))).not.toContain("Video streaming");
+    });
+
+    it("turning them off drops anything sealed but not yet collected", async () => {
+      const d = await device();
+      await request(app).put("/api/link/key").set(auth).send({ publicKey: d.publicKey, wrappedPrivateKey: d.wrappedPrivateKey }).expect(204);
+      const { body } = await request(app).post("/api/link/exchange").set(auth).send({ publicToken: "sandbox-public-bank", transactions: true }).expect(201);
+      expect(body.link.transactions).toBe(true);
+      expect((await pending()).length).toBe(1);
+      await request(app).put(`/api/link/${body.link.id}/transactions`).set(auth).send({ enabled: false }).expect(200);
+      expect(await pending()).toEqual([]);
+      // Toggling straight back on doesn't trigger another provider call within the interval.
+      await request(app).put(`/api/link/${body.link.id}/transactions`).set(auth).send({ enabled: true }).expect(200);
+      expect(await pending()).toEqual([]);
+    });
+
+    it("are rejected for a link the user doesn't own", async () => {
+      await request(app).put("/api/link/nope/transactions").set(auth).send({ enabled: true }).expect(404);
+      await request(app).put("/api/link/nope/transactions").set(auth).send({ enabled: "yes" }).expect(400);
+    });
+  });
 });

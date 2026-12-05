@@ -5,9 +5,27 @@ import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:
  * without touching the API or the client. Read-only by design: nothing here can move money.
  *
  * The payload carries only what Money Found and Worth need: balances, rates, minimum
- * payments and holdings summaries. Transactions are a separate, explicit opt-in (PRODUCT_SPEC
- * §5) and are not fetched at all yet.
+ * payments and holdings summaries. Transactions are a separate, explicit opt-in per link
+ * (PRODUCT_SPEC §5): fetched only when the user turned them on for that institution, sealed
+ * with the rest, and reduced to recurring charges and fees on the device.
  */
+
+/** Days of transactions fetched: enough to see three monthly charges. */
+export const TRANSACTION_WINDOW_DAYS = 120;
+/** Upper bound on transactions per fetch, so one link can't bloat a sealed blob. */
+export const MAX_TRANSACTIONS = 1500;
+
+export interface SyncedTransaction {
+  externalId: string;
+  /** The account or card it belongs to. */
+  accountExternalId: string;
+  date: string; // YYYY-MM-DD
+  /** Dollars; negative is money out. */
+  amount: number;
+  name: string;
+  /** Provider category, when the provider gives one. */
+  category?: "income" | "transfer" | "housing" | "fee" | "food" | "shopping" | "bills" | "entertainment" | "other";
+}
 
 export interface SyncedAccount {
   externalId: string;
@@ -37,6 +55,10 @@ export interface SyncPayload {
   fetchedAt: string;
   accounts: SyncedAccount[];
   debts: SyncedDebt[];
+  /** Present only when the user turned transactions on for this link. */
+  transactions?: SyncedTransaction[];
+  /** The window the transactions cover, in days. */
+  transactionWindowDays?: number;
 }
 
 export interface Institution {
@@ -51,7 +73,7 @@ export interface AggregatorProvider {
   institutions(): Institution[];
   /** Turn the public token from the provider's link flow into a long-lived access token. */
   exchange(publicToken: string): Promise<{ accessToken: string; institution: Institution }>;
-  fetch(accessToken: string): Promise<Omit<SyncPayload, "linkId" | "fetchedAt" | "provider">>;
+  fetch(accessToken: string, opts?: { transactions?: boolean; now?: Date }): Promise<Omit<SyncPayload, "linkId" | "fetchedAt" | "provider">>;
   revoke(accessToken: string): Promise<void>;
 }
 
@@ -102,6 +124,61 @@ const SANDBOX: Record<string, { institution: Institution; accounts: SyncedAccoun
   },
 };
 
+type Rule = (day: Date, i: number, now: Date) => { name: string; amount: number; category: SyncedTransaction["category"] } | null;
+const dom = (d: Date) => d.getUTCDate();
+const daysBefore = (now: Date, d: Date) => Math.round((now.getTime() - d.getTime()) / 86_400_000);
+const monthly = (day: number, name: string, amount: number | ((d: Date, now: Date) => number), category: SyncedTransaction["category"]): Rule => (d, _i, now) =>
+  dom(d) === day ? { name, amount: typeof amount === "number" ? amount : amount(d, now), category } : null;
+const once = (ago: number, name: string, amount: number): Rule => (d, _i, now) => (daysBefore(now, d) === ago ? { name, amount, category: "fee" } : null);
+
+/** Sample transactions, generic merchant names only, laid out relative to the fetch date. */
+const SANDBOX_TRANSACTIONS: Record<string, Record<string, Rule[]>> = {
+  bank: {
+    chk: [
+      (_d, i) => (i % 14 === 3 ? { name: "Payroll deposit", amount: 1930, category: "income" } : null),
+      monthly(1, "Rent payment", -1250, "housing"),
+      monthly(3, "Gym membership", -41, "entertainment"),
+      // A price rise two months ago.
+      monthly(8, "Video streaming", (d, now) => (daysBefore(now, d) <= 60 ? -15.99 : -13.99), "entertainment"),
+      monthly(14, "Cloud storage", -2.99, "bills"),
+      monthly(20, "Music streaming", -11.99, "entertainment"),
+      monthly(22, "Credit card payment", -300, "transfer"),
+      monthly(28, "Monthly maintenance fee", -12, "fee"),
+      (_d, i) => (i % 7 === 5 ? { name: "Meal kit delivery", amount: -29.99, category: "food" } : null),
+      (_d, i) => (i % 4 === 1 ? { name: "Grocery store", amount: -(38 + ((i * 37) % 75)), category: "food" } : null),
+      (_d, i) => (i % 3 === 0 ? { name: "Coffee shop", amount: -(4.5 + (i % 4)), category: "food" } : null),
+      once(40, "Overdraft fee", -35),
+      once(25, "Out-of-network ATM fee", -3.5),
+      once(70, "Out-of-network ATM fee", -3.5),
+    ],
+  },
+  card: {
+    visa: [
+      monthly(12, "Phone plan", -65, "bills"),
+      (_d, i) => (i % 9 === 2 ? { name: "Food delivery", amount: -(18 + ((i * 13) % 25)), category: "food" } : null),
+      (_d, i) => (i % 11 === 6 ? { name: "Online shopping", amount: -(22 + ((i * 29) % 90)), category: "shopping" } : null),
+    ],
+  },
+};
+
+function sandboxTransactions(id: string, now: Date): SyncedTransaction[] {
+  const accounts = SANDBOX_TRANSACTIONS[id];
+  if (!accounts) return [];
+  const out: SyncedTransaction[] = [];
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  for (let back = TRANSACTION_WINDOW_DAYS - 1; back >= 0; back--) {
+    const d = new Date(today.getTime() - back * 86_400_000);
+    const i = Math.floor(d.getTime() / 86_400_000); // stable across fetches
+    const date = d.toISOString().slice(0, 10);
+    for (const [acct, rules] of Object.entries(accounts))
+      for (const rule of rules) {
+        const t = rule(d, i, today);
+        if (t) out.push({ externalId: `${acct}-${date}-${t.name.toLowerCase().replace(/[^a-z]+/g, "-")}`, accountExternalId: acct, date, ...t });
+      }
+  }
+  return out;
+}
+
 /** Deterministic fake institutions for development, demos and tests. Never real data. */
 export class SandboxProvider implements AggregatorProvider {
   readonly name = "sandbox";
@@ -118,11 +195,13 @@ export class SandboxProvider implements AggregatorProvider {
     this.tokens.set(accessToken, id!);
     return { accessToken, institution: entry.institution };
   }
-  async fetch(accessToken: string) {
+  async fetch(accessToken: string, opts: { transactions?: boolean; now?: Date } = {}) {
     const id = /^sandbox-access-([a-z]+)-/.exec(accessToken)?.[1];
     const entry = id ? SANDBOX[id] : undefined;
     if (!entry) throw new Error("INVALID_ACCESS_TOKEN");
-    return { institution: entry.institution.name, accounts: structuredClone(entry.accounts), debts: structuredClone(entry.debts) };
+    const base = { institution: entry.institution.name, accounts: structuredClone(entry.accounts), debts: structuredClone(entry.debts) };
+    if (!opts.transactions) return base;
+    return { ...base, transactions: sandboxTransactions(id!, opts.now ?? new Date()).slice(-MAX_TRANSACTIONS), transactionWindowDays: TRANSACTION_WINDOW_DAYS };
   }
   async revoke(accessToken: string) {
     this.tokens.delete(accessToken);

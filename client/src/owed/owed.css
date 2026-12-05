@@ -305,3 +305,20 @@ a.ow-btn { text-decoration: none; }
   .ow-nav, .ow-head, .ow-actions, .ow-noprint { display: none !important; }
   .ow { background: #fff; }
 }
+
+/* Recurring charges */
+.ow-sub { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ow-sub-top { display: flex; justify-content: space-between; gap: 12px; }
+.ow-sub-top .l { display: flex; flex-direction: column; gap: 3px; }
+.ow-sub-top small { color: var(--muted); font-size: 13px; }
+.ow-sub-top small.ow-up { color: var(--warn); }
+
+/* On/off switch */
+.ow-switch { display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; color: var(--soft); font: inherit; font-size: 14px; padding: 6px 0; cursor: pointer; min-height: 44px; }
+.ow-switch .track { width: 40px; height: 24px; border-radius: 999px; background: rgba(239, 237, 228, 0.16); position: relative; transition: background 0.15s; flex: none; }
+.ow-switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--soft); transition: transform 0.15s; }
+.ow-switch[aria-checked="true"] .track { background: var(--accent); }
+.ow-switch[aria-checked="true"] .track::after { transform: translateX(16px); background: var(--ink); }
+.ow-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.ow-link-block { display: flex; flex-direction: column; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ow-link-block .ow-row { border-bottom: 0; padding: 0; }

@@ -38,6 +38,10 @@ export interface LinkRecord {
   createdAt: string;
   lastSyncAt?: string;
   status: "ok" | "needs_reconnect";
+  /** The user turned on transactions for this link (off by default). */
+  transactions?: boolean;
+  /** When that choice last changed; limits provider calls from toggling. */
+  transactionsChangedAt?: string;
 }
 
 export interface SealedRecord {

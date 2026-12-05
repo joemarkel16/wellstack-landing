@@ -244,3 +244,16 @@ that does and doesn't protect.
 **Provider.** Behind one interface (`server/src/aggregator.ts`). The shipped provider is a
 deterministic sandbox with fixture institutions. A real provider needs a contract, its
 security review, and the concierge audit gate in PRODUCT_SPEC before it's switched on.
+
+### Transactions (opt-in)
+
+`PUT /api/link/:id/transactions {enabled}` stores the user's choice on the link. When it is on,
+the provider fetch includes up to 1,500 transactions from the last 120 days in the same sealed
+payload (`transactions`, `transactionWindowDays`). Turning it on fetches at once unless the
+choice changed within the sync interval. Turning it off deletes this link's uncollected sealed
+blobs.
+
+The device validates each transaction (ISO date, finite amount, bounded name) and reduces them
+to `recurring` and `fees`. The transactions themselves are never written to the vault
+(`client/src/engine/spending.ts`; tests in `spending.test.ts`, server tests in
+`server/test/link.test.ts`).

@@ -53,7 +53,8 @@ const schemas = {
   }),
   deleteAccount: z.object({ authVerifier: verifier }),
   sealKey: z.object({ publicKey: base64(80, 96), wrappedPrivateKey: base64(40, 1024) }),
-  exchange: z.object({ publicToken: z.string().min(8).max(200) }),
+  exchange: z.object({ publicToken: z.string().min(8).max(200), transactions: z.boolean().optional() }),
+  transactions: z.object({ enabled: z.boolean() }),
 };
 
 /** Institutions one user may connect; bounds the user record and provider calls. */
@@ -256,7 +257,14 @@ export function createApp(opts: AppOptions) {
 
   // ---------- account linking (read-only aggregation, sealed to the user's key) ----------
 
-  const linkView = (l: LinkRecord) => ({ id: l.id, institution: l.institution, createdAt: l.createdAt, lastSyncAt: l.lastSyncAt, status: l.status });
+  const linkView = (l: LinkRecord) => ({
+    id: l.id,
+    institution: l.institution,
+    createdAt: l.createdAt,
+    lastSyncAt: l.lastSyncAt,
+    status: l.status,
+    transactions: !!l.transactions,
+  });
 
   r.get("/link/key", requireAuth("full"), async (req: AuthedRequest, res) => {
     const u = await loadUser(req);
@@ -288,7 +296,7 @@ export function createApp(opts: AppOptions) {
     if (!u.sealKey) throw new HttpError(409, "NO_SEAL_KEY", "Set up a sealing key before linking.");
     let data: Awaited<ReturnType<AggregatorProvider["fetch"]>>;
     try {
-      data = await provider.fetch(tokenBox.open(link.token, `${u.id}|${link.id}`));
+      data = await provider.fetch(tokenBox.open(link.token, `${u.id}|${link.id}`), { transactions: !!link.transactions });
     } catch {
       const failed = { ...link, status: "needs_reconnect" as const };
       await store.updateUser(u.id, (cur) => ({ ...cur, links: (cur.links ?? []).map((l) => (l.id === link.id ? failed : l)) }));
@@ -330,6 +338,7 @@ export function createApp(opts: AppOptions) {
       token: tokenBox.seal(exchanged.accessToken, `${u.id}|${id}`),
       createdAt: new Date().toISOString(),
       status: "ok",
+      ...(body.transactions ? { transactions: true, transactionsChangedAt: new Date().toISOString() } : {}),
     };
     await store.updateUser(u.id, (cur) => ({ ...cur, links: [...(cur.links ?? []), link] }));
     const synced = await syncLink({ ...u, links: [...(u.links ?? []), link] }, link);
@@ -344,6 +353,28 @@ export function createApp(opts: AppOptions) {
       return res.json({ link: linkView(link), skipped: true });
     }
     res.json({ link: linkView(await syncLink(u, link)) });
+  });
+
+  /**
+   * Turn transactions on or off for one link. Turning them on fetches at once, unless the choice
+   * changed within the sync interval (so toggling can't be used to hammer the provider).
+   */
+  r.put("/link/:id/transactions", requireAuth("full"), async (req: AuthedRequest, res) => {
+    const body = parse(schemas.transactions, req.body);
+    const u = await loadUser(req);
+    const link = (u.links ?? []).find((l) => l.id === req.params.id);
+    if (!link) throw new HttpError(404, "NOT_FOUND");
+    const now = new Date().toISOString();
+    const recent = link.transactionsChangedAt && Date.now() - Date.parse(link.transactionsChangedAt) < SYNC_INTERVAL_MS;
+    const changed: LinkRecord = { ...link, transactions: body.enabled, transactionsChangedAt: now };
+    await store.updateUser(u.id, (cur) => ({
+      ...cur,
+      links: (cur.links ?? []).map((l) => (l.id === link.id ? changed : l)),
+      // Turning them off also drops anything sealed but not yet collected.
+      sealed: body.enabled ? cur.sealed : (cur.sealed ?? []).filter((x) => x.linkId !== link.id),
+    }));
+    const out = body.enabled && !recent ? await syncLink({ ...u, links: (u.links ?? []).map((l) => (l.id === link.id ? changed : l)) }, changed) : changed;
+    res.json({ link: linkView(out) });
   });
 
   r.delete("/link/:id", requireAuth("full"), async (req: AuthedRequest, res) => {

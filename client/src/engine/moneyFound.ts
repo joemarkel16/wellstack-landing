@@ -9,6 +9,7 @@ import {
   STANDARD_DEDUCTION_2026,
   TBILL_3M,
 } from "./reference";
+import { daysSinceLastFee } from "./spending";
 import { estimatedAgi, f12, f13, taxFloor, withholdingInfo } from "./taxMoves";
 import { forgottenOpportunities, forgottenSearches, type ForgottenSearch } from "./forgotten";
 import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from "./types";
@@ -30,7 +31,7 @@ import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from 
  * advice (REGULATORY_MEMO, COUNSEL_QUESTIONS C2).
  */
 
-export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F11" | "F12" | "F13";
+export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F11" | "F12" | "F13" | "F14";
 
 /** Items valued once rather than every year. */
 const ONE_TIME_CODES: OpportunityCode[] = ["F4", "F7", "F12", "F13"];
@@ -453,9 +454,41 @@ function f5(p: Profile, questions: Question[]): Opportunity | null {
 
 // ---------- F6: subscriptions (counted only once captured) ----------
 
+const fmtDate = (iso: string) => new Date(iso.slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/**
+ * A charge the user cancelled that kept charging. It stops counting as captured and becomes an
+ * open item, because the money isn't in their pocket after all.
+ */
+function f6StillCharging(p: Profile): Opportunity[] {
+  return p.recurring
+    .filter((r) => r.status === "cancelled" && r.stillChargingSince)
+    .map((r) => ({
+      key: `F6:${r.id}`,
+      code: "F6" as const,
+      title: `${r.name} is still charging you`,
+      doneTitle: `Stopped ${r.name} for good`,
+      amount: round(r.monthly * 12),
+      cadence: "yearly" as const,
+      effort: "15 minutes" as const,
+      confidence: "high" as const,
+      steps: [
+        `Contact ${r.name} with your cancellation date (${fmtDate(r.cancelledAt!)}) and any confirmation, and ask for the later charges back.`,
+        "If they won't stop or refund, dispute the charges with your card issuer or bank. For a credit card, billing disputes are generally due within 60 days of the statement that shows the charge.",
+        "Mark this done when the charges stop. We'll check the next transactions to confirm.",
+      ],
+      assumptions: [
+        `You marked it cancelled on ${fmtDate(r.cancelledAt!)}; a charge appeared on ${fmtDate(r.stillChargingSince!)}.`,
+        `${dollars(r.monthly)} a month, counted for a year.`,
+      ],
+      guardrail: "Safe",
+      status: "identified" as const,
+    }));
+}
+
 function f6(p: Profile): Opportunity[] {
   return p.recurring
-    .filter((r) => r.status === "cancelled" && r.cancelledAt)
+    .filter((r) => r.status === "cancelled" && r.cancelledAt && !r.stillChargingSince)
     .map((r) => ({
       key: `F6:${r.id}`,
       code: "F6" as const,
@@ -470,6 +503,54 @@ function f6(p: Profile): Opportunity[] {
       status: "captured" as const,
       capturedAt: r.cancelledAt,
     }));
+}
+
+// ---------- F14: bank fees ----------
+
+/** A fee counts as current if one was charged within this many days of the last fetch. */
+const FEE_RECENT_DAYS = 60;
+
+function f14(p: Profile): Opportunity | null {
+  const live = p.fees.filter((f) => (daysSinceLastFee(f) ?? Infinity) <= FEE_RECENT_DAYS);
+  if (!live.length) return null;
+  const items = live.flatMap((f) => f.items);
+  // A monthly fee seen at least twice is counted for a year; one-off fees only as charged.
+  const value = (i: (typeof items)[number]) => (i.kind === "maintenance" && i.count >= 2 ? i.latestAmount * 12 : i.total);
+  const amount = sum(items.map(value));
+  if (amount < 1) return null;
+  const has = (k: string) => items.some((i) => i.kind === k);
+  const window = Math.max(...live.map((f) => f.windowDays));
+  const label: Record<string, string> = { maintenance: "monthly account fees", overdraft: "overdraft fees", atm: "ATM fees", other: "other fees" };
+  return {
+    key: "F14",
+    code: "F14",
+    title: "Stop paying bank fees",
+    doneTitle: "Stopped paying bank fees",
+    amount: round(amount),
+    cadence: "yearly",
+    effort: "15 minutes",
+    confidence: "medium",
+    steps: [
+      "Ask your bank to refund the most recent fees. Many will, especially the first time. It can't hurt to ask.",
+      ...(has("maintenance")
+        ? ["Ask what waives the monthly fee (often a minimum balance or a direct deposit), or move to an account with no monthly fee. We don't recommend a specific bank."]
+        : []),
+      ...(has("overdraft")
+        ? [
+            "Turn off overdraft coverage for debit card and ATM transactions. Banks need your opt-in to charge those fees, so you can opt out: a declined purchase costs nothing.",
+            "Set a low-balance alert in your bank's app.",
+          ]
+        : []),
+      ...(has("atm") ? ["Use your bank's own ATM network, or get cash back at a store checkout."] : []),
+    ],
+    assumptions: [
+      `Seen in the last ${window} days on linked accounts: ${items.map((i) => `${label[i.kind]} ${dollars(i.total)} (${i.count}×)`).join(", ")}.`,
+      "Monthly fees seen at least twice are counted for a year. One-off fees are counted only as charged, not projected.",
+      "Captured when your next transactions show no fees for two months.",
+    ],
+    guardrail: "Safe: general information, no product named",
+    status: "identified",
+  };
 }
 
 // ---------- investment information (never counted) ----------
@@ -523,10 +604,11 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
   const educationDismissed = p.found.some((e) => e.key === "F13" && e.status === "dismissed");
   const taxLeft = taxFloor(p) - (educationDismissed ? 0 : education.taxUsed);
   const detected = [
-    ...[f1(p), f11(p, questions), f2(p, questions), f3(p, questions), f4(p, taxLeft), f5(p, questions), f12(p, questions), education.o].filter(
+    ...[f1(p), f11(p, questions), f2(p, questions), f3(p, questions), f4(p, taxLeft), f5(p, questions), f12(p, questions), education.o, f14(p)].filter(
       (o): o is Opportunity => !!o,
     ),
     ...forgottenOpportunities(p),
+    ...f6StillCharging(p),
   ];
   const log = new Map(p.found.map((e) => [e.key, e]));
   const open: Opportunity[] = [];
@@ -607,6 +689,8 @@ export function confirmedByData(key: string, p: Profile): boolean {
     return tiers.length > 0 && p.retirement.contributionPct + loans >= fullMatchContributionPct(tiers);
   }
   if (key === "F5") return p.benefits.hsaOpened;
+  // Fees were seen, and none in the last two months of linked transactions.
+  if (key === "F14") return p.fees.length > 0 && p.fees.every((f) => (daysSinceLastFee(f) ?? Infinity) > FEE_RECENT_DAYS);
   if (key === "F11") return p.benefits.studentLoanMatch === "yes" && !!p.benefits.studentLoanMatchEnrolled;
   return false;
 }
@@ -622,6 +706,7 @@ const TITLES: Record<OpportunityCode, string> = {
   F11: "Enrolled in your student-loan match",
   F12: "Claimed the Earned Income Tax Credit",
   F13: "Claimed an education credit",
+  F14: "Stopped paying bank fees",
 };
 
 /** Log changes: mark an item captured or dismissed, or record it as identified. */
