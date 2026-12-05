@@ -41,6 +41,11 @@ const ONE_TIME_CODES: OpportunityCode[] = ["F4", "F7", "F12", "F13", "F15"];
 export interface Opportunity {
   /** Stable key, matched against the Money Found log. */
   key: string;
+  /**
+   * Set when the move shouldn't lead right now, with the reason shown on it. Held moves stay
+   * on the list but are never offered as this week's move (GUARDRAILS G-18).
+   */
+  held?: string;
   code: OpportunityCode;
   title: string;
   /** Past-tense title for when it's captured (receipts, captured lists). */
@@ -176,7 +181,16 @@ function f1(p: Profile): Opportunity | null {
   const { tiers, c, full, salary, f1: amount, neededPct, loanPct } = matchSplit(p);
   if (!tiers.length || salary <= 0 || amount < 1) return null;
   const slm = p.benefits.studentLoanMatch === "yes";
+  // Raising a contribution lowers take-home pay; for someone already short each month, that
+  // comes after getting the month to balance, not before.
+  const cf = cashFlow(p);
+  const costMonthly = ((neededPct - c) / 100) * salary / 12;
+  const short = cf.income > 0 && cf.surplus < 0;
+  const held = short
+    ? `You're spending about ${dollars(-cf.surplus)} a month more than you take home, and this would lower take-home pay by up to ${dollars(costMonthly)} a month. Worth doing once the month balances.`
+    : undefined;
   return {
+    ...(held ? { held } : {}),
     key: "F1",
     code: "F1",
     title: "Claim the rest of your employer match",
@@ -185,6 +199,7 @@ function f1(p: Profile): Opportunity | null {
     effort: "5 minutes",
     confidence: p.retirement.matchTiers.length || p.retirement.employerMatchPct ? "high" : "medium",
     steps: [
+      ...(held ? ["First get the month to balance: see When to get a pro for free help."] : []),
       "Open your benefits site and find your 401(k) contribution setting.",
       `Change it from ${c}% to ${neededPct}% of pay.`,
       "Check your plan's vesting schedule: match that hasn't vested can stay behind if you leave.",
@@ -656,7 +671,7 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
   for (const c of captured) if (c.capturedAt && c.cadence === "yearly") c.countsUntil = addDays(c.capturedAt, COUNT_DAYS);
   const counting = captured.filter((c) => !c.countsUntil || c.countsUntil > today);
 
-  open.sort((a, b) => b.amount - a.amount);
+  open.sort((a, b) => Number(!!a.held) - Number(!!b.held) || b.amount - a.amount);
   // Questions about the bigger, yearly items first; the tax-return questions last.
   const ask = (q: Question) => ["F12", "F13"].indexOf(q.code) + 1;
   questions.sort((a, b) => ask(a) - ask(b));

@@ -49,15 +49,16 @@ that's what the audit measures (GUARDRAILS G-10).
 > Hi [name], I'm working on a tool for people early in their careers that looks for money
 > they're already owed: missed employer match, benefits they haven't switched on, tax credits.
 > I'm doing 45-minute sessions where we go through your own benefits and accounts together on
-> a video call. You look everything up; I never log in or see account numbers. Interested? I'll
-> send a 5-minute questionnaire.
+> a video call. You look everything up; I never log in or see account numbers. It's $29,
+> refunded if you ask. Interested? I'll send a 5-minute questionnaire.
 
 **Email (after they say yes, with the screener link):**
 
 > Subject: Your money session: a few questions first
 >
-> Thanks for helping. The session is 45 minutes on video, and we'll follow up briefly 30 days
-> later to see what you did, if anything. What to expect:
+> Thanks for helping. The session is 45 minutes on video and costs $29, paid when you book;
+> ask and I'll refund it, no questions. We'll follow up briefly 30 days later to see what you
+> did, if anything. What to expect:
 >
 > - You open your benefits site, bank and card statements yourself; I type a few numbers into
 >   the app as you read them out.

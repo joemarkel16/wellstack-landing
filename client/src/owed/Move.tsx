@@ -86,6 +86,13 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
         </div>
       </section>
 
+      {o.held && (
+        <div className="ow-notice" role="note">
+          <p style={{ margin: 0 }}>{o.held}</p>
+          <button className="ow-btn ghost sm" style={{ marginTop: 10 }} onClick={() => go({ name: "pro" })}>Free help with the month</button>
+        </div>
+      )}
+
       {o.why && (
         <section className="ow-why" aria-labelledby="why-title">
           <h2 id="why-title" className="ow-section-title"><span>Why this works</span></h2>

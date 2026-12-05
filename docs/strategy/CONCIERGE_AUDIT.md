@@ -6,8 +6,8 @@ Do with 20 people, one at a time, what the product would do for them. (Updated D
 ## Setup
 
 - Participants: 20 from the interviews (ages 22–28, first job).
-- **Charge $29.** Payment shows real willingness; free audits measure politeness. Refund
-  anyone who asks.
+- **Charge $29** (decided). Payment shows real willingness; free audits measure politeness.
+  Refund anyone who asks. The interview script and recruiting messages say the same.
 - 45-minute session (screen share; they look things up, you don't log into their accounts).
   Follow up at 30 days.
 - **Privacy:** don't collect account numbers, credentials or statements. Record only the

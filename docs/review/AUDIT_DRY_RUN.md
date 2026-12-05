@@ -38,9 +38,10 @@ Running the engine on many profiles at once caught four things the per-feature t
 3. **Two sketches were wrong, not the engine.** A 22-year-old without children isn't eligible
    for the EITC (the age floor is 25), and $45k was above the Saver's Credit limit. The engine
    was right both times; the sketches now say so or test the rule properly.
-4. **Not changed, for a product decision:** S17 spends more than they take home, and the only
-   money found is the match, which lowers take-home pay. The counselor card now comes first on
-   Home, but the match move itself ignores cash flow.
+4. **The match for someone short each month.** S17 spends more than they take home, and the
+   only money found was the match, which lowers take-home pay. Decided: the match stays on the
+   list, still counted, but is held, never this week's move or a calendar reminder, with a
+   note on what it would cost each month and a link to free help.
 
 ## What to watch for in the real audit
 

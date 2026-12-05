@@ -180,8 +180,13 @@ describe("properties", () => {
         const mf = moneyFound(build(x), TODAY);
         expect(mf.totals.foundYearly).toBe(mf.totals.capturedYearly + mf.totals.waitingYearly);
         for (const o of [...mf.open, ...mf.captured]) expect(o.amount).toBeGreaterThanOrEqual(0);
-        const a = mf.open.map((o) => o.amount);
-        expect(a).toEqual([...a].sort((p, q) => q - p));
+        // Ranked by amount, with held moves after the rest.
+        const held = mf.open.map((o) => !!o.held);
+        expect(held).toEqual([...held].sort((p, q) => Number(p) - Number(q)));
+        for (const group of [false, true]) {
+          const a = mf.open.filter((o) => !!o.held === group).map((o) => o.amount);
+          expect(a).toEqual([...a].sort((p, q) => q - p));
+        }
       }),
       { numRuns: 300 },
     );
@@ -235,5 +240,32 @@ describe("idle cash floor", () => {
     expect(moneyFound(p, "2026-12-05").open.some((o) => o.code === "F2")).toBe(false);
     p.accounts[0].balance = 2000 + Math.ceil((F2_MIN_YEARLY / 3) * 100);
     expect(moneyFound(p, "2026-12-05").open.find((o) => o.code === "F2")!.amount).toBeGreaterThanOrEqual(F2_MIN_YEARLY);
+  });
+});
+
+describe("when the month doesn't balance", () => {
+  const short = async () => {
+    const { emptyProfile } = await import("./types");
+    const p = emptyProfile();
+    p.income = { monthlyNet: 3000, grossAnnual: 50000 };
+    p.expenses = [{ id: "r", name: "Rent", monthly: 3000, kind: "need" }];
+    p.debts = [{ id: "c", name: "Card", kind: "card", balance: 4000, apr: 26, minPayment: 120 }];
+    p.retirement = { ...p.retirement, contributionPct: 2, matchTiers: [{ rate: 1, upToPct: 5 }] };
+    return p;
+  };
+  it("keeps the match on the list but never leads with it", async () => {
+    const p = await short();
+    const mf = moneyFound(p, "2026-12-05");
+    const f1 = mf.open.find((o) => o.code === "F1")!;
+    expect(f1.held).toContain("$120 a month more than you take home");
+    expect(f1.held).toContain("up to $125 a month");
+    expect(f1.amount).toBe(1500);
+    expect(mf.open[mf.open.length - 1].code).toBe("F1");
+    expect(mf.open.filter((o) => !o.held)[0]?.code).not.toBe("F1");
+  });
+  it("leads with it again once the month balances", async () => {
+    const p = await short();
+    p.expenses[0].monthly = 2500;
+    expect(moneyFound(p, "2026-12-05").open.find((o) => o.code === "F1")!.held).toBeUndefined();
   });
 });

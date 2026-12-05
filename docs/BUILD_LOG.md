@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 194 client + 24 server, passing |
+| Unit and property tests | 197 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -422,6 +422,25 @@ The concierge audit is still what decides whether to build further. This gets it
   match move is the only money found for someone short each month.
 - **Research:** STRATEGY.md has a section on the advice gap, with every figure marked as not
   yet checked against its source.
+
+## Short each month: the match waits
+
+Decided after the practice run: for someone spending more than they take home, raising a 401(k)
+contribution (F1) lowers take-home pay, so it shouldn't be what Owed leads with.
+
+- **Held, not hidden.** F1 stays on the list and keeps its value, but it's marked held. It sorts
+  after every other move, it's never this week's move, and the new-year calendar reminder is
+  dropped while it's held.
+- **The reason is visible.** On Home it reads "Once your month balances". On the move itself,
+  a note gives the monthly gap and the most it would lower take-home pay, with a button to
+  free help (When to get a pro). The nonprofit counselor card leads Home.
+- **It lifts itself.** Once spending and debt payments fit within take-home pay, F1 leads
+  again; nothing to reset.
+- **Checked.** 4 new tests (197 client tests in total), including the ordering property: by
+  amount, with held moves after the rest. An axe walk of Home and the move while short found
+  no violations.
+- **Audit price settled at $29,** refunded on request. The interview script and recruiting
+  messages now say the same.
 
 ## Suggested next steps
 

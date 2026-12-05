@@ -104,7 +104,8 @@ export function moneyCalendar(p: Profile, mf: MoneyFound, today: string): MoneyD
       });
   }
 
-  const f1 = open("F1")[0];
+  // Not while the match move is held (the month doesn't balance): a reminder would undo the hold.
+  const f1 = open("F1").find((o) => !o.held);
   if (f1)
     out.push({
       id: "match-new-year",

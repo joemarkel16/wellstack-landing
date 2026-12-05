@@ -12,8 +12,9 @@ import type { Go } from "./OwedApp";
 
 export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username: string; syncNote?: { text: string; bad?: boolean } }) {
   const { mf, zd, profile, today } = m;
-  const top = mf.open[0];
-  const rest = mf.open.slice(1);
+  // A held move (for example, the match while the month doesn't balance) is never this week's move.
+  const top = mf.open.find((o) => !o.held);
+  const rest = mf.open.filter((o) => o !== top);
   const year = today.slice(0, 4);
   // Yearly and one-time money are never added together (honesty rule 5): the headline is yearly.
   const got = mf.totals.capturedYearly;
@@ -236,7 +237,7 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
           {rest.length > 0 && <div className="ow-section-title"><span>Also waiting</span></div>}
           {rest.map((o) => (
             <button key={o.key} className="ow-row" onClick={() => go({ name: "move", key: o.key })}>
-              <span className="l"><span>{o.title}</span><small>{o.effort}</small></span>
+              <span className="l"><span>{o.title}</span><small>{o.held ? "Once your month balances" : o.effort}</small></span>
               <span className="r tab">+{fmt(o.amount)}</span>
             </button>
           ))}

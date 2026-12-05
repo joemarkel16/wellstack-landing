@@ -124,3 +124,20 @@ describe("job change dates", () => {
     expect(after).not.toContain("job-start");
   });
 });
+
+describe("held match", () => {
+  it("no new-year contribution reminder while the month doesn't balance", async () => {
+    const { emptyProfile } = await import("./types");
+    const { moneyFound } = await import("./moneyFound");
+    const { moneyCalendar } = await import("./calendar");
+    const p = emptyProfile();
+    p.income = { monthlyNet: 3000, grossAnnual: 50000 };
+    p.expenses = [{ id: "r", name: "Rent", monthly: 3000, kind: "need" }];
+    p.debts = [{ id: "c", name: "Card", kind: "card", balance: 4000, apr: 26, minPayment: 120 }];
+    p.retirement = { ...p.retirement, contributionPct: 2, matchTiers: [{ rate: 1, upToPct: 5 }] };
+    const ids = (q: typeof p) => moneyCalendar(q, moneyFound(q, "2026-12-05"), "2026-12-05").map((e) => e.id);
+    expect(ids(p)).not.toContain("match-new-year");
+    p.expenses[0].monthly = 2000;
+    expect(ids(p)).toContain("match-new-year");
+  });
+});

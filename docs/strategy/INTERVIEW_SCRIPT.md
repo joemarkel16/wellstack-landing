@@ -51,8 +51,10 @@ time", not "would you use".
 12. Read the one-line pitch from STRATEGY.md. "What would this have to find for you to pay
     $79 a year?"
 13. "If it found less than that, we'd refund you. What's your reaction?"
-14. "Could I run a free money audit with you next week?" *(This recruits for the concierge
-    audit.)*
+14. "I'm running money audits next week: 45 minutes going through your own benefits and
+    accounts for money you're already owed. It's $29, refunded if you ask. Want a spot?"
+    *(This recruits for the concierge audit. Record yes, no, or the hesitation in their words:
+    a no at $29 is data too.)*
 
 ## Write up within 24 hours
 
