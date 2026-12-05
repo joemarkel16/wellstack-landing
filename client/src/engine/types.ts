@@ -17,11 +17,25 @@ export interface Profile {
   accounts: Account[];
   debts: Debt[];
   goals: Goal[];
+  /** Workplace benefits and tax facts used by Money Found (F4, F5). */
+  benefits: Benefits;
+  /** Recurring charges the user tracks (F6). */
+  recurring: Recurring[];
+  /** Money Found log: what was identified, captured or dismissed, and when. */
+  found: FoundEntry[];
+  /** Month-end net worth snapshots, oldest first (for Zero Day and recaps). */
+  history: NetWorthPoint[];
   retirement: {
     /** Percent of gross salary the user contributes to a workplace plan. */
     contributionPct: number;
     /** Employer matches 100% of contributions up to this percent of salary. */
     employerMatchPct: number;
+    /**
+     * Tiered match formula, when the plan isn't a simple 100% match. Tiers are in order and each
+     * `upToPct` is cumulative: "100% of the first 3%, 50% of the next 2%" is
+     * [{ rate: 1, upToPct: 3 }, { rate: 0.5, upToPct: 5 }]. Empty = use employerMatchPct.
+     */
+    matchTiers: MatchTier[];
     /** Additional monthly retirement saving outside the workplace plan (e.g. IRA). */
     otherMonthly: number;
     /** The user's own stock allocation, percent (0–100). Simulated, never recommended. */
@@ -46,11 +60,51 @@ export interface Expense {
   kind: "need" | "want";
 }
 
+export type AccountKind =
+  | "checking"
+  | "savings"
+  | "401k"
+  | "403b"
+  | "ira"
+  | "roth_ira"
+  | "brokerage"
+  | "hsa"
+  | "other";
+
 export interface Account {
   id: string;
   name: string;
   type: "cash" | "investment" | "retirement";
   balance: number;
+  /** Finer-grained kind; optional for vaults written before it existed. */
+  kind?: AccountKind;
+  /** Interest the account pays, percent APY (cash accounts). Unknown = undefined. */
+  apy?: number;
+  /** What an investment or retirement account holds. Shown as information only, never advice. */
+  holdings?: Holdings;
+  source?: DataSource;
+}
+
+export interface Holdings {
+  /** Shares of the balance, percent; they need not sum to exactly 100. */
+  stockPct: number;
+  bondPct: number;
+  cashPct: number;
+  /** Weighted average fund expense ratio, percent per year. */
+  expenseRatioPct: number;
+  /** Cash in the account that is not invested, dollars. */
+  uninvestedCash: number;
+}
+
+/** Where a balance came from. Linked data is read-only and refreshed by sync. */
+export interface DataSource {
+  provider: "manual" | "sandbox" | string;
+  /** Opaque link id from the server, for linked accounts. */
+  linkId?: string;
+  /** Provider's account id, used to merge refreshed data. */
+  externalId?: string;
+  /** ISO timestamp of the last successful sync. */
+  syncedAt?: string;
 }
 
 export interface Debt {
@@ -60,6 +114,57 @@ export interface Debt {
   /** Annual percentage rate, percent. */
   apr: number;
   minPayment: number;
+  kind?: "card" | "student" | "auto" | "mortgage" | "personal" | "other";
+  source?: DataSource;
+}
+
+export interface MatchTier {
+  /** Employer dollars per employee dollar in this tier (1 = 100%, 0.5 = 50%). */
+  rate: number;
+  /** Upper bound of this tier, cumulative percent of salary. */
+  upToPct: number;
+}
+
+export interface Benefits {
+  /** On a high-deductible health plan that allows an HSA. */
+  hsaEligible: boolean;
+  /** Yearly amount the employer deposits into an HSA for employees who open one. */
+  employerHsaAnnual: number;
+  /** The user has opened the HSA and receives the employer deposit. */
+  hsaOpened: boolean;
+  filingStatus: "single" | "married_joint" | "head_of_household";
+  /** Adjusted gross income for the tax year, if known; 0 = estimate from salary. */
+  agi: number;
+  /** Full-time student or claimed as a dependent: not eligible for the Saver's Credit. */
+  studentOrDependent: boolean;
+}
+
+export interface Recurring {
+  id: string;
+  name: string;
+  monthly: number;
+  status: "active" | "cancelled";
+  /** ISO date the user cancelled it. */
+  cancelledAt?: string;
+}
+
+export type FoundStatus = "identified" | "captured" | "dismissed";
+
+export interface FoundEntry {
+  /** Opportunity key, e.g. "F1" or "F6:<recurring id>". */
+  key: string;
+  status: FoundStatus;
+  /** Yearly value at the time of the last status change, dollars. */
+  annual: number;
+  identifiedAt: string;
+  capturedAt?: string;
+  dismissedAt?: string;
+}
+
+export interface NetWorthPoint {
+  /** Month, YYYY-MM. */
+  month: string;
+  netWorth: number;
 }
 
 export interface Goal {
@@ -85,7 +190,11 @@ export function normalizeProfile(raw: Profile): Profile {
     ...raw,
     about: { ...base.about, ...raw.about },
     income: { ...base.income, ...raw.income },
-    retirement: { ...base.retirement, ...retirement },
+    benefits: { ...base.benefits, ...raw.benefits },
+    recurring: Array.isArray(raw.recurring) ? raw.recurring : [],
+    found: Array.isArray(raw.found) ? raw.found : [],
+    history: Array.isArray(raw.history) ? raw.history : [],
+    retirement: { ...base.retirement, ...retirement, matchTiers: Array.isArray(retirement.matchTiers) ? retirement.matchTiers : [] },
     settings: { ...base.settings, ...raw.settings },
   };
 }
@@ -99,9 +208,21 @@ export function emptyProfile(): Profile {
     accounts: [],
     debts: [],
     goals: [],
+    benefits: {
+      hsaEligible: false,
+      employerHsaAnnual: 0,
+      hsaOpened: false,
+      filingStatus: "single",
+      agi: 0,
+      studentOrDependent: false,
+    },
+    recurring: [],
+    found: [],
+    history: [],
     retirement: {
       contributionPct: 0,
       employerMatchPct: 0,
+      matchTiers: [],
       otherMonthly: 0,
       stockPct: 60,
       planToAge: 95,
@@ -142,6 +263,7 @@ export function sampleProfile(): Profile {
     retirement: {
       contributionPct: 3,
       employerMatchPct: 5,
+      matchTiers: [],
       otherMonthly: 0,
       stockPct: 70,
       planToAge: 95,
@@ -156,3 +278,78 @@ function isoYearsFromNow(years: number) {
   d.setFullYear(d.getFullYear() + years);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * Example member for the Owed screens and tests: 25, first job, $62k, a 401(k) at 2% against a
+ * 100%-up-to-5% match, an IRA and brokerage account, card debt and a student loan. Illustrative.
+ */
+export function firstJobProfile(): Profile {
+  const sandbox = { provider: "sandbox", syncedAt: "2026-12-07T06:30:00Z" };
+  return {
+    ...emptyProfile(),
+    about: { age: 25, retirementAge: 65, dependents: 0, incomeStability: "stable" },
+    income: { monthlyNet: 3860, grossAnnual: 62000 },
+    expenses: [
+      { id: uid(), name: "Rent", monthly: 1450, kind: "need" },
+      { id: uid(), name: "Groceries", monthly: 380, kind: "need" },
+      { id: uid(), name: "Utilities and phone", monthly: 160, kind: "need" },
+      { id: uid(), name: "Transport", monthly: 140, kind: "need" },
+      { id: uid(), name: "Eating out", monthly: 320, kind: "want" },
+      { id: uid(), name: "Fun and travel", monthly: 250, kind: "want" },
+    ],
+    accounts: [
+      { id: uid(), name: "Checking", type: "cash", kind: "checking", balance: 2400, apy: 0.01, source: { ...sandbox, externalId: "chk" } },
+      { id: uid(), name: "Savings", type: "cash", kind: "savings", balance: 6600, apy: 0.4, source: { ...sandbox, externalId: "sav" } },
+      {
+        id: uid(), name: "Workplace 401(k)", type: "retirement", kind: "401k", balance: 6200,
+        holdings: { stockPct: 90, bondPct: 10, cashPct: 0, expenseRatioPct: 0.65, uninvestedCash: 0 },
+        source: { ...sandbox, externalId: "401k" },
+      },
+      {
+        id: uid(), name: "Roth IRA", type: "retirement", kind: "roth_ira", balance: 2850,
+        holdings: { stockPct: 100, bondPct: 0, cashPct: 0, expenseRatioPct: 0.5, uninvestedCash: 0 },
+        source: { ...sandbox, externalId: "roth" },
+      },
+      {
+        id: uid(), name: "Brokerage", type: "investment", kind: "brokerage", balance: 1400,
+        holdings: { stockPct: 56, bondPct: 0, cashPct: 44, expenseRatioPct: 0.45, uninvestedCash: 620 },
+        source: { ...sandbox, externalId: "brk" },
+      },
+    ],
+    debts: [
+      { id: uid(), name: "Visa card", kind: "card", balance: 3200, apr: 26.99, minPayment: 96, source: { ...sandbox, externalId: "visa" } },
+      { id: uid(), name: "Student loan", kind: "student", balance: 21400, apr: 5.5, minPayment: 232, source: { ...sandbox, externalId: "loan" } },
+    ],
+    benefits: {
+      hsaEligible: true,
+      employerHsaAnnual: 500,
+      hsaOpened: false,
+      filingStatus: "single",
+      agi: 0,
+      studentOrDependent: false,
+    },
+    recurring: [
+      { id: uid(), name: "Music streaming", monthly: 11.99, status: "active" },
+      { id: uid(), name: "Gym membership", monthly: 41, status: "cancelled", cancelledAt: "2026-07-14" },
+    ],
+    history: [
+      { month: "2026-06", netWorth: -9170 },
+      { month: "2026-07", netWorth: -8375 },
+      { month: "2026-08", netWorth: -7575 },
+      { month: "2026-09", netWorth: -6772 },
+      { month: "2026-10", netWorth: -5962 },
+      { month: "2026-11", netWorth: -5150 },
+    ],
+    retirement: {
+      contributionPct: 2,
+      employerMatchPct: 5,
+      matchTiers: [],
+      otherMonthly: 100,
+      stockPct: 90,
+      planToAge: 95,
+      desiredAnnualSpend: 50000,
+      guaranteedIncome: 18000,
+    },
+  };
+}
+

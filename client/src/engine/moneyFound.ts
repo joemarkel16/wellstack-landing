@@ -1,0 +1,535 @@
+import { cashFlow, HIGH_INTEREST_APR } from "./advisor";
+import {
+  BENCHMARK_MAX_AGE_DAYS,
+  daysBetween,
+  SAVERS_CREDIT_2026,
+  STANDARD_DEDUCTION_2026,
+  TBILL_3M,
+} from "./reference";
+import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from "./types";
+
+/**
+ * Money Found: money that is already the user's and that a specific action would bring in.
+ * Pure and deterministic, so it runs on-device like the rest of the engine.
+ *
+ * Honesty rules (PRODUCT_SPEC §2, GUARDRAILS G-10), enforced here and in the tests:
+ *  1. Identified ≠ captured. Totals report them separately.
+ *  2. Counterfactual: count only what changes because of the action.
+ *  3. Conservative: when an input is unknown, take the lower value or ask; never guess high.
+ *  4. No double counting: the same dollars are never counted by two items.
+ *  5. Yearly and one-time amounts are summed separately.
+ *  6. A captured recurring item counts for 12 months unless re-confirmed.
+ *
+ * Investment facts (fees, uninvested cash) are reported as information only. They are never
+ * added to Money Found and never come with a "buy" or "sell" step: that would be investment
+ * advice (REGULATORY_MEMO, COUNSEL_QUESTIONS C2).
+ */
+
+export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6";
+
+export interface Opportunity {
+  /** Stable key, matched against the Money Found log. */
+  key: string;
+  code: OpportunityCode;
+  title: string;
+  /** Dollars. */
+  amount: number;
+  cadence: "yearly" | "one_time";
+  effort: "5 minutes" | "15 minutes" | "1 hour" | "a weekend";
+  confidence: "high" | "medium" | "low";
+  /** Plain-language steps; general, never naming a product or security. */
+  steps: string[];
+  /** Every assumption behind the amount, shown on tap. */
+  assumptions: string[];
+  /** Guardrail class from GUARDRAILS.md / PRODUCT_SPEC §2. */
+  guardrail: string;
+  status: FoundStatus;
+  capturedAt?: string;
+  /** For captured items: when the 12-month count ends unless re-confirmed. */
+  countsUntil?: string;
+}
+
+/** An item that needs one more answer before it can be valued. */
+export interface Question {
+  code: OpportunityCode;
+  prompt: string;
+}
+
+export interface InfoItem {
+  key: "fees" | "uninvested_cash";
+  title: string;
+  amount: number;
+  detail: string;
+}
+
+export interface MoneyFound {
+  /** Open items, highest value first. */
+  open: Opportunity[];
+  captured: Opportunity[];
+  dismissed: Opportunity[];
+  totals: {
+    /** Everything identified this year that is open or captured (yearly items). */
+    foundYearly: number;
+    capturedYearly: number;
+    waitingYearly: number;
+    foundOneTime: number;
+    capturedOneTime: number;
+  };
+  questions: Question[];
+  info: InfoItem[];
+  /** Reference data that is stale or unverified. Shown in settings, never hidden. */
+  warnings: string[];
+}
+
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const round = (n: number) => Math.round(n);
+const dollars = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+
+// ---------- F1: employer match ----------
+
+/** The tiers a plan uses; a plain `employerMatchPct` is one 100% tier. */
+export function matchTiers(p: Profile): MatchTier[] {
+  const r = p.retirement;
+  if (r.matchTiers.length) return r.matchTiers;
+  return r.employerMatchPct > 0 ? [{ rate: 1, upToPct: r.employerMatchPct }] : [];
+}
+
+/** Employer match, percent of salary, for a contribution of `contribPct` percent of salary. */
+export function employerMatchPct(tiers: MatchTier[], contribPct: number): number {
+  let prev = 0;
+  let total = 0;
+  for (const t of tiers) {
+    const inTier = Math.max(0, Math.min(contribPct, t.upToPct) - prev);
+    total += inTier * t.rate;
+    prev = Math.max(prev, t.upToPct);
+  }
+  return total;
+}
+
+/** The smallest contribution that earns the whole match. */
+export function fullMatchContributionPct(tiers: MatchTier[]): number {
+  return tiers.reduce((m, t) => Math.max(m, t.upToPct), 0);
+}
+
+function f1(p: Profile): Opportunity | null {
+  const tiers = matchTiers(p);
+  const salary = p.income.grossAnnual;
+  const c = p.retirement.contributionPct;
+  if (!tiers.length || salary <= 0) return null;
+  const full = fullMatchContributionPct(tiers);
+  const missedPct = employerMatchPct(tiers, full) - employerMatchPct(tiers, c);
+  if (missedPct <= 0) return null;
+  const amount = (missedPct / 100) * salary;
+  return {
+    key: "F1",
+    code: "F1",
+    title: "Claim the rest of your employer match",
+    amount: round(amount),
+    cadence: "yearly",
+    effort: "5 minutes",
+    confidence: p.retirement.matchTiers.length || p.retirement.employerMatchPct ? "high" : "medium",
+    steps: [
+      "Open your benefits site and find your 401(k) contribution setting.",
+      `Change it from ${c}% to ${full}% of pay.`,
+      "Check your plan's vesting schedule: match that hasn't vested can stay behind if you leave.",
+    ],
+    assumptions: [
+      `Salary ${dollars(salary)} before tax.`,
+      `Match formula: ${tiers.map((t) => `${Math.round(t.rate * 100)}% up to ${t.upToPct}% of pay`).join(", then ")}.`,
+      "Counts only the employer's extra dollars, not your own contribution or investment growth.",
+    ],
+    guardrail: "M1 (counsel): contribution-rate suggestion",
+    status: "identified",
+  };
+}
+
+// ---------- F2: idle cash ----------
+
+/** One month of essentials, or a conservative stand-in when spending isn't known. */
+function cashBuffer(p: Profile): number {
+  const cf = cashFlow(p);
+  const essentials = cf.needs + cf.debtMinimums;
+  if (essentials > 0) return essentials;
+  if (p.income.monthlyNet > 0) return p.income.monthlyNet;
+  return p.income.grossAnnual > 0 ? (p.income.grossAnnual / 12) * 0.75 : 0;
+}
+
+/** Rate an account earns; unknown checking = 0, unknown anything else = not assessable. */
+function knownApy(a: Account): number | undefined {
+  if (a.apy !== undefined) return a.apy;
+  if (a.kind === "checking") return 0;
+  return undefined;
+}
+
+function f2(p: Profile, questions: Question[]): Opportunity | null {
+  const cash = p.accounts.filter((a) => a.type === "cash" && a.balance > 0);
+  if (!cash.length) return null;
+  const benchmark = TBILL_3M.value;
+  // Keep the buffer in the account that already pays the least.
+  let buffer = cashBuffer(p);
+  let gain = 0;
+  let assessed = 0;
+  const sorted = [...cash].sort((a, b) => (knownApy(a) ?? 99) - (knownApy(b) ?? 99));
+  for (const a of sorted) {
+    const apy = knownApy(a);
+    const keep = Math.min(buffer, a.balance);
+    buffer -= keep;
+    const excess = a.balance - keep;
+    if (excess <= 0) continue;
+    if (apy === undefined) {
+      if (!questions.some((q) => q.code === "F2"))
+        questions.push({ code: "F2", prompt: `What interest rate does ${a.name || "your savings"} pay?` });
+      continue;
+    }
+    // Only count a gap worth acting on; within half a point is noise.
+    if (benchmark - apy < 0.5) continue;
+    gain += (excess * (benchmark - apy)) / 100;
+    assessed += excess;
+  }
+  if (gain < 1) return null;
+  return {
+    key: "F2",
+    code: "F2",
+    title: "Put idle cash somewhere it earns",
+    amount: round(gain),
+    cadence: "yearly",
+    effort: "15 minutes",
+    confidence: "medium",
+    steps: [
+      "Keep a month of spending in checking.",
+      `Move the rest (${dollars(assessed)}) to an FDIC- or NCUA-insured savings account paying close to the Treasury bill rate.`,
+      "Compare a few; we don't recommend a specific bank.",
+    ],
+    assumptions: [
+      `Benchmark: 3-month Treasury bill yield, ${benchmark}% (${TBILL_3M.asOf}). Savings rates change.`,
+      `A one-month buffer of ${dollars(cashBuffer(p))} stays in checking.`,
+      "Rates you didn't enter for checking are taken as 0%.",
+    ],
+    guardrail: "Safe: general information, no product named",
+    status: "identified",
+  };
+}
+
+// ---------- F3: high-interest debt ----------
+
+/** Interest over the next `months` on the given debts, paying minimums plus `extra` (avalanche). */
+export function interestOver(debts: Debt[], extra: number, months: number): number {
+  const live = debts.filter((d) => d.balance > 0).map((d) => ({ ...d, rem: d.balance }));
+  const order = [...live].sort((a, b) => b.apr - a.apr);
+  let interest = 0;
+  for (let m = 0; m < months; m++) {
+    for (const d of live) {
+      const i = (d.rem * d.apr) / 1200;
+      d.rem += i;
+      interest += i;
+    }
+    let avail = Math.max(0, extra);
+    for (const d of live) {
+      const pay = Math.min(d.rem, minPayment(d));
+      d.rem -= pay;
+    }
+    for (const d of order) {
+      const t = live.find((x) => x.id === d.id)!;
+      const pay = Math.min(avail, t.rem);
+      t.rem -= pay;
+      avail -= pay;
+    }
+  }
+  return interest;
+}
+
+/** Entered minimum, or the common card formula: 1% of balance plus a month's interest. */
+export function minPayment(d: Debt): number {
+  if (d.minPayment > 0) return d.minPayment;
+  return d.balance * 0.01 + (d.balance * d.apr) / 1200;
+}
+
+function f3(p: Profile, questions: Question[]): Opportunity | null {
+  const high = p.debts.filter((d) => d.balance > 0 && d.apr >= HIGH_INTEREST_APR);
+  if (!high.length) return null;
+  const cf = cashFlow(p);
+  const spendingKnown = p.expenses.length > 0 && cf.income > 0;
+  if (!spendingKnown) {
+    questions.push({ code: "F3", prompt: "Roughly what do you spend each month? We'll size a payoff plan you can keep." });
+    return null;
+  }
+  const extra = Math.max(0, cf.surplus);
+  if (extra < 1) return null;
+  const saved = interestOver(high, 0, 12) - interestOver(high, extra, 12);
+  if (saved < 1) return null;
+  const top = [...high].sort((a, b) => b.apr - a.apr)[0];
+  return {
+    key: "F3",
+    code: "F3",
+    title: `Stop paying ${top.apr}% on ${top.name || "your card"}`,
+    amount: round(saved),
+    cadence: "yearly",
+    effort: "15 minutes",
+    confidence: "high",
+    steps: [
+      `Set up an automatic payment of ${dollars(minPayment(top) + extra)} a month to ${top.name || "the highest-rate debt"}.`,
+      "Keep paying the minimum on everything else; when one is paid off, roll its payment into the next highest rate.",
+      "A balance transfer can cut interest further, but check the transfer fee and when the promotional rate ends.",
+    ],
+    assumptions: [
+      `${dollars(extra)} a month left after spending and minimum payments goes to debt above ${HIGH_INTEREST_APR}% APR.`,
+      "Counts only interest avoided in the next 12 months, compared with paying the minimum.",
+      "Minimums you didn't enter use 1% of the balance plus a month's interest.",
+    ],
+    guardrail: "Safe; credit-repair line (G-5)",
+    status: "identified",
+  };
+}
+
+// ---------- F4: Saver's Credit ----------
+
+/** Conservative federal income tax estimate: everything above the standard deduction at 10%. */
+function taxFloor(agi: number, status: keyof typeof STANDARD_DEDUCTION_2026.value) {
+  return Math.max(0, agi - STANDARD_DEDUCTION_2026.value[status]) * 0.1;
+}
+
+function f4(p: Profile): Opportunity | null {
+  const b = p.benefits;
+  if (b.studentOrDependent || p.about.age < 18) return null;
+  const own = (p.retirement.contributionPct / 100) * p.income.grossAnnual + p.retirement.otherMonthly * 12;
+  if (own <= 0) return null;
+  const agi = b.agi > 0 ? b.agi : Math.max(0, p.income.grossAnnual - (p.retirement.contributionPct / 100) * p.income.grossAnnual);
+  const band = SAVERS_CREDIT_2026.value.bands[b.filingStatus].find((x) => agi <= x.agiUpTo);
+  if (!band) return null;
+  // Only the user's own contributions are known, so a spouse's are never counted.
+  const credit = band.rate * Math.min(own, SAVERS_CREDIT_2026.value.maxContributionPerPerson);
+  const amount = Math.min(credit, taxFloor(agi, b.filingStatus));
+  if (amount < 1) return null;
+  return {
+    key: "F4",
+    code: "F4",
+    title: "Claim the Saver's Credit on your tax return",
+    amount: round(amount),
+    cadence: "one_time",
+    effort: "15 minutes",
+    confidence: "medium",
+    steps: [
+      `When you file your ${SAVERS_CREDIT_2026.value.taxYear} return, include IRS Form 8880.`,
+      "Most tax software asks about retirement contributions; answer yes.",
+    ],
+    assumptions: [
+      `Income about ${dollars(agi)} (${b.agi > 0 ? "as you entered" : "salary minus 401(k) contributions"}), filing ${b.filingStatus.replace("_", " ")}.`,
+      `Credit rate ${band.rate * 100}% on up to ${dollars(SAVERS_CREDIT_2026.value.maxContributionPerPerson)} of your contributions (${SAVERS_CREDIT_2026.source}).`,
+      "The credit can't exceed your income tax; we cap it at a low estimate of that tax.",
+      "General tax information, not tax advice.",
+    ],
+    guardrail: "Tax info: general and statutory only (G-9)",
+    status: "identified",
+  };
+}
+
+// ---------- F5: HSA ----------
+
+function f5(p: Profile, questions: Question[]): Opportunity | null {
+  const b = p.benefits;
+  if (!b.hsaEligible || b.hsaOpened) return null;
+  if (b.employerHsaAnnual <= 0) {
+    questions.push({ code: "F5", prompt: "Does your employer put money into an HSA if you open one? How much a year?" });
+    return null;
+  }
+  return {
+    key: "F5",
+    code: "F5",
+    title: "Open your HSA to get your employer's deposit",
+    amount: round(b.employerHsaAnnual),
+    cadence: "yearly",
+    effort: "15 minutes",
+    confidence: "high",
+    steps: ["Open the HSA through your benefits site.", "Confirm the employer deposit appears on your next statement."],
+    assumptions: [
+      `Your employer deposits ${dollars(b.employerHsaAnnual)} a year into an HSA, as you entered.`,
+      "Tax savings on your own contributions are not counted.",
+      "General tax information, not tax advice.",
+    ],
+    guardrail: "Tax info (G-9)",
+    status: "identified",
+  };
+}
+
+// ---------- F6: subscriptions (counted only once captured) ----------
+
+function f6(p: Profile): Opportunity[] {
+  return p.recurring
+    .filter((r) => r.status === "cancelled" && r.cancelledAt)
+    .map((r) => ({
+      key: `F6:${r.id}`,
+      code: "F6" as const,
+      title: `Cancelled ${r.name}`,
+      amount: round(r.monthly * 12),
+      cadence: "yearly" as const,
+      effort: "5 minutes" as const,
+      confidence: "high" as const,
+      steps: [],
+      assumptions: [`${dollars(r.monthly)} a month you no longer pay.`],
+      guardrail: "Safe",
+      status: "captured" as const,
+      capturedAt: r.cancelledAt,
+    }));
+}
+
+// ---------- investment information (never counted) ----------
+
+function investmentInfo(p: Profile): InfoItem[] {
+  const inv = p.accounts.filter((a) => a.type !== "cash" && a.holdings && a.balance > 0);
+  const out: InfoItem[] = [];
+  const fees = sum(inv.map((a) => (a.balance * a.holdings!.expenseRatioPct) / 100));
+  if (fees >= 1) {
+    const avg = (fees / sum(inv.map((a) => a.balance))) * 100;
+    out.push({
+      key: "fees",
+      title: "Fund fees you pay",
+      amount: round(fees),
+      detail: `About ${dollars(fees)} a year (a ${avg.toFixed(2)}% average expense ratio). Fees come out of returns whether markets rise or fall.`,
+    });
+  }
+  const idle = sum(inv.map((a) => a.holdings!.uninvestedCash));
+  if (idle >= 1) {
+    out.push({
+      key: "uninvested_cash",
+      title: "Cash in investment accounts that isn't invested",
+      amount: round(idle),
+      detail: "Deposits sometimes sit as cash until you choose what to buy. What to do with it is your call.",
+    });
+  }
+  return out;
+}
+
+// ---------- assembling ----------
+
+const COUNT_DAYS = 365;
+
+function addDays(iso: string, days: number) {
+  const d = new Date(iso.slice(0, 10) + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Detect and value every opportunity, then apply the user's log: dismissed items stay
+ * dismissed, captured items count for 12 months, and an item that disappears because the user
+ * acted (for example, a linked 401(k) now shows the higher contribution) becomes captured at
+ * the value it had when it was identified.
+ */
+export function moneyFound(p: Profile, today: string): MoneyFound {
+  const questions: Question[] = [];
+  const detected = [f1(p), f2(p, questions), f3(p, questions), f4(p), f5(p, questions)].filter(
+    (o): o is Opportunity => !!o,
+  );
+  const log = new Map(p.found.map((e) => [e.key, e]));
+  const open: Opportunity[] = [];
+  const captured: Opportunity[] = [...f6(p)];
+  const dismissed: Opportunity[] = [];
+
+  for (const o of detected) {
+    const e = log.get(o.key);
+    if (e?.status === "dismissed") dismissed.push({ ...o, status: "dismissed" });
+    else if (e?.status === "captured") captured.push({ ...o, amount: e.annual, status: "captured", capturedAt: e.capturedAt });
+    else open.push(o);
+  }
+  // Logged items no longer detected: captured ones keep counting. Identified ones count as
+  // captured only when the data shows the user acted (rule 3: a balance or surplus that merely
+  // changed is not a capture), otherwise they quietly drop off.
+  for (const e of p.found) {
+    if (detected.some((o) => o.key === e.key) || e.key.startsWith("F6:")) continue;
+    if (e.status === "dismissed") continue;
+    if (e.status === "identified" && !confirmedByData(e.key, p)) continue;
+    captured.push({
+      key: e.key,
+      code: e.key.slice(0, 2) as OpportunityCode,
+      title: TITLES[e.key.slice(0, 2) as OpportunityCode] ?? e.key,
+      amount: e.annual,
+      cadence: e.key.startsWith("F4") ? "one_time" : "yearly",
+      effort: "5 minutes",
+      confidence: "high",
+      steps: [],
+      assumptions: ["Value as it was when we found it."],
+      guardrail: "",
+      status: "captured",
+      capturedAt: e.capturedAt ?? today,
+    });
+  }
+  for (const c of captured) if (c.capturedAt && c.cadence === "yearly") c.countsUntil = addDays(c.capturedAt, COUNT_DAYS);
+  const counting = captured.filter((c) => !c.countsUntil || c.countsUntil > today);
+
+  open.sort((a, b) => b.amount - a.amount);
+  const yearly = (xs: Opportunity[]) => sum(xs.filter((x) => x.cadence === "yearly").map((x) => x.amount));
+  const oneTime = (xs: Opportunity[]) => sum(xs.filter((x) => x.cadence === "one_time").map((x) => x.amount));
+
+  const warnings: string[] = [];
+  const age = daysBetween(TBILL_3M.asOf, today);
+  if (age > BENCHMARK_MAX_AGE_DAYS) warnings.push(`The Treasury bill benchmark is ${age} days old.`);
+  for (const d of [TBILL_3M, SAVERS_CREDIT_2026, STANDARD_DEDUCTION_2026])
+    if (d.retrieved === "secondary") warnings.push(`Unverified against the primary source: ${d.source}.`);
+  if (Number(today.slice(0, 4)) > SAVERS_CREDIT_2026.value.taxYear + 1)
+    warnings.push("Saver's Credit figures are for an old tax year.");
+
+  return {
+    open,
+    captured: counting,
+    dismissed,
+    totals: {
+      foundYearly: yearly(open) + yearly(counting),
+      capturedYearly: yearly(counting),
+      waitingYearly: yearly(open),
+      foundOneTime: oneTime(open) + oneTime(counting),
+      capturedOneTime: oneTime(counting),
+    },
+    questions,
+    info: investmentInfo(p),
+    warnings,
+  };
+}
+
+/** True when the profile itself shows the action was taken. */
+export function confirmedByData(key: string, p: Profile): boolean {
+  if (key === "F1") {
+    const tiers = matchTiers(p);
+    return tiers.length > 0 && p.retirement.contributionPct >= fullMatchContributionPct(tiers);
+  }
+  if (key === "F5") return p.benefits.hsaOpened;
+  return false;
+}
+
+const TITLES: Record<OpportunityCode, string> = {
+  F1: "Claimed your full employer match",
+  F2: "Moved idle cash to earn interest",
+  F3: "Cut high-interest debt",
+  F4: "Claimed the Saver's Credit",
+  F5: "Opened your HSA",
+  F6: "Cancelled a subscription",
+};
+
+/** Log changes: mark an item captured or dismissed, or record it as identified. */
+export function logFound(
+  found: FoundEntry[],
+  o: Pick<Opportunity, "key" | "amount">,
+  status: FoundStatus,
+  today: string,
+): FoundEntry[] {
+  const prev = found.find((e) => e.key === o.key);
+  const next: FoundEntry = {
+    key: o.key,
+    status,
+    annual: o.amount,
+    identifiedAt: prev?.identifiedAt ?? today,
+    capturedAt: status === "captured" ? today : prev?.capturedAt,
+    dismissedAt: status === "dismissed" ? today : undefined,
+  };
+  return [...found.filter((e) => e.key !== o.key), next];
+}
+
+/** Record every open opportunity in the log, so a later change can be recognised as captured. */
+export function rememberOpen(found: FoundEntry[], mf: MoneyFound, today: string): FoundEntry[] {
+  let out = found;
+  for (const o of mf.open) {
+    const e = out.find((x) => x.key === o.key);
+    if (!e) out = logFound(out, o, "identified", today);
+    else if (e.status === "identified" && e.annual !== o.amount) out = out.map((x) => (x.key === o.key ? { ...x, annual: o.amount } : x));
+  }
+  return out;
+}
