@@ -108,7 +108,23 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
         </button>
       )}
 
-      {!top && !empty && (
+      {!top && !empty && mf.needsCheck && (
+        <div className="ow-card">
+          <span className="ow-h2">One number needs a check</span>
+          <p className="muted">Something you entered doesn't add up, so we're holding your moves rather than show figures that could be wrong.</p>
+          {mf.questions.map((q) => <Answer key={q.code + (q.ref ?? "")} q={q} m={m} />)}
+        </div>
+      )}
+      {!top && !empty && !mf.needsCheck && profile.found.length === 0 && mf.captured.length === 0 && (
+        <div className="ow-card">
+          <span className="ow-h2">Nothing to claim right now</span>
+          <p className="muted">
+            We checked your workplace match, cash, debt, tax credits, benefits and fees, and found nothing worth your time. That's a good sign.
+            {mf.questions.length > 0 ? " Answering the questions below could still turn something up." : " We'll look again whenever your numbers change."}
+          </p>
+        </div>
+      )}
+      {!top && !empty && !mf.needsCheck && (profile.found.length > 0 || mf.captured.length > 0) && (
         <div className="ow-card">
           <span className="ow-h2">Nothing waiting right now</span>
           <p className="muted">Every move we can see is done or set aside. We'll look again each time your balances update.</p>
@@ -196,7 +212,7 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
         </button>
       )}
 
-      {zd.status !== "need_history" && (
+      {zd.status !== "need_history" && !mf.needsCheck && (
         <button className="ow-link-card" onClick={() => go({ name: "worth" })}>
           <span className="grow">
             <small>{zd.status === "reached" ? "Net worth" : "Zero Day, when you're worth more than you owe"}</small>
@@ -225,7 +241,7 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
         );
       })()}
 
-      {mf.questions.length > 0 && (
+      {mf.questions.length > 0 && !mf.needsCheck && (
         <section>
           <div className="ow-section-title"><span>One answer unlocks more</span></div>
           {mf.questions.map((q) => <Answer key={q.code + (q.ref ?? "")} q={q} m={m} />)}

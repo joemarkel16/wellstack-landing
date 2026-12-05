@@ -47,6 +47,9 @@ export const EDGES: Edge[] = [
   { id: "E03", group: "Two jobs", sketch: "25, two jobs: $40k with a 100%-to-4% match (contributing 0) plus $20k part-time with no plan; entered as one $60k salary", expect: "Match should be 4% of $40k = $1,600, not 4% of $60k", build: (p) => {
     base(p, 25, 60000); match(p, 0, [{ rate: 1, upToPct: 4 }]); p.accounts = [checking(2500)]; tax(p);
   } },
+  { id: "E03b", group: "Two jobs", sketch: "E03 after answering the new question: $40k of the $60k is from the job with the 401(k)", expect: "Match $1,600", build: (p) => {
+    base(p, 25, 60000); match(p, 0, [{ rate: 1, upToPct: 4 }]); p.retirement.planPayAnnual = 40000; p.accounts = [checking(2500)]; tax(p);
+  } },
   { id: "E04", group: "Other plan types", sketch: "27, teacher, $52k, 403(b) with no match, contributes 5%", expect: "No match move; maybe idle cash", build: (p) => {
     base(p, 27, 52000); match(p, 5, []); p.accounts = [checking(3000), savings(4000, 4.0), plan("403b", 9000)]; tax(p);
   } },

@@ -497,6 +497,26 @@ The next milestone is evidence, not features. These are the parts that aren't re
   sharing employer plan facts.
 - **Checked.** 9 script tests (4 new), including that blank minutes aren't counted as zero.
 
+## Edge-case practice run and fixes
+
+Twenty more invented profiles at the edges of the target user (gig work, two jobs, a 403(b)
+without match, zero income, typos, low earners with children, odd job changes), run by
+`scripts/audit-edge-run.ts`; write-up in [AUDIT_EDGE_RUN.md](review/AUDIT_EDGE_RUN.md). No
+crashes or broken numbers; six problems, five fixed:
+
+- **Numbers that can't both be right** (take-home above gross pay, a contribution above 25%)
+  now hold all new moves behind one question at the top of Home, instead of showing a
+  $37,356-a-month payment step or a Saver's Credit from a typo.
+- **Two jobs:** a one-tap question, "how much of your pay is from the job with the 401(k)?",
+  sizes the match on that pay. New `retirement.planPayAnnual`.
+- **Contributions** are capped at the $24,500 limit when estimating income for tax credits.
+- **Cash buffer** is three months with no pay, two when pay varies, one otherwise.
+- **Nothing found** gets its own message, not "everything is done or set aside".
+- Not fixed: the Saver's Credit for low-income parents with several children may add nothing
+  once child credits are counted. Needs a tax reviewer.
+- **Checked.** 215 client tests (15 new, `edgeFixes.test.ts`); the take-home check and the
+  two-jobs question walked through in the browser.
+
 ## Suggested next steps
 
 1. Run the concierge audit and interviews with the sample profile and the real app side by side.

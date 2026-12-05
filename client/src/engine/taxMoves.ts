@@ -1,4 +1,4 @@
-import { EDUCATION_CREDITS, EITC_2026, STANDARD_DEDUCTION_2026, WITHHOLDING_ESTIMATOR, type QualifyingChildren } from "./reference";
+import { DEFERRAL_LIMIT_2026, EDUCATION_CREDITS, EITC_2026, STANDARD_DEDUCTION_2026, WITHHOLDING_ESTIMATOR, type QualifyingChildren } from "./reference";
 import type { InfoItem, Opportunity, OpportunityCode, Question } from "./moneyFound";
 import type { Profile } from "./types";
 
@@ -21,10 +21,21 @@ import type { Profile } from "./types";
 const dollars = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 const statusName = (s: Profile["benefits"]["filingStatus"]) => s.replace("_", " ");
 
+/** Pay from the job with the workplace plan: all of gross pay unless the user said otherwise. */
+export function planPay(p: Profile): number {
+  const g = p.income.grossAnnual;
+  const v = p.retirement.planPayAnnual;
+  return v !== undefined && v > 0 ? (g > 0 ? Math.min(v, g) : v) : g;
+}
+
+/** The user's own pre-tax plan contributions a year, never above the §402(g) limit. */
+export function ownDeferral(p: Profile): number {
+  return Math.min(DEFERRAL_LIMIT_2026.value, Math.max(0, (p.retirement.contributionPct / 100) * planPay(p)));
+}
+
 /** Wages after pre-tax 401(k) contributions: what box 1 of a W-2 roughly shows. */
 export function wagesEstimate(p: Profile): number {
-  const g = p.income.grossAnnual;
-  return Math.max(0, g - (p.retirement.contributionPct / 100) * g);
+  return Math.max(0, p.income.grossAnnual - ownDeferral(p));
 }
 
 /** Adjusted gross income: as entered, or wages after 401(k) contributions. */

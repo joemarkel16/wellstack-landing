@@ -12,7 +12,7 @@ import {
 import { SOURCES, WHY, type Source } from "./explain";
 import { jobChangeConfirmed, jobChangeOpportunities } from "./jobChange";
 import { daysSinceLastFee } from "./spending";
-import { estimatedAgi, f12, f13, taxFloor, withholdingInfo } from "./taxMoves";
+import { estimatedAgi, f12, f13, ownDeferral, planPay, taxFloor, withholdingInfo } from "./taxMoves";
 import { forgottenOpportunities, forgottenSearches, type ForgottenSearch } from "./forgotten";
 import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from "./types";
 
@@ -100,6 +100,8 @@ export interface MoneyFound {
     capturedOneTime: number;
   };
   questions: Question[];
+  /** Something entered doesn't add up (see inputChecks); new moves wait until it's checked. */
+  needsCheck: boolean;
   /** Forgotten-money searches to do: no dollar figure until a search shows one. */
   searches: ForgottenSearch[];
   info: InfoItem[];
@@ -147,7 +149,8 @@ export function studentLoanPaymentsYearly(p: Profile): number {
  * plan treats loan payments as contributions, so they count toward the match too.
  */
 function loanPctOfPay(p: Profile): number {
-  return p.income.grossAnnual > 0 ? (studentLoanPaymentsYearly(p) / p.income.grossAnnual) * 100 : 0;
+  const pay = planPay(p);
+  return pay > 0 ? (studentLoanPaymentsYearly(p) / pay) * 100 : 0;
 }
 
 /**
@@ -163,7 +166,7 @@ function matchSplit(p: Profile) {
   const loanPct = slm ? loanPctOfPay(p) : 0;
   const viaLoans = Math.min(full, c + loanPct);
   const enrolled = slm && !!p.benefits.studentLoanMatchEnrolled;
-  const salary = p.income.grossAnnual;
+  const salary = planPay(p);
   const m = (x: number) => (employerMatchPct(tiers, x) / 100) * salary;
   return {
     tiers, c, full, loanPct, enrolled, salary,
@@ -205,7 +208,9 @@ function f1(p: Profile): Opportunity | null {
       "Check your plan's vesting schedule: match that hasn't vested can stay behind if you leave.",
     ],
     assumptions: [
-      `Salary ${dollars(salary)} before tax.`,
+      p.retirement.planPayAnnual === undefined
+        ? `Salary ${dollars(salary)} before tax, all from the job with the 401(k) (we'll ask to check).`
+        : `Pay at the job with the 401(k): ${dollars(salary)} a year before tax.`,
       `Match formula: ${tiers.map((t) => `${Math.round(t.rate * 100)}% up to ${t.upToPct}% of pay`).join(", then ")}.`,
       ...(slm ? [`Your student loan payments (about ${loanPct.toFixed(1)}% of pay) count toward the match too, so you need ${neededPct}%, not ${full}%.`] : []),
       "Counts only the employer's extra dollars, not your own contribution or investment growth.",
@@ -220,7 +225,7 @@ function f1(p: Profile): Opportunity | null {
 function f11(p: Profile, questions: Question[]): Opportunity | null {
   const tiers = matchTiers(p);
   const loans = studentLoanPaymentsYearly(p);
-  if (!tiers.length || p.income.grossAnnual <= 0 || loans <= 0) return null;
+  if (!tiers.length || planPay(p) <= 0 || loans <= 0) return null;
   if (p.retirement.contributionPct >= fullMatchContributionPct(tiers)) return null;
   const answer = p.benefits.studentLoanMatch ?? "unknown";
   if (answer === "unknown") {
@@ -271,12 +276,25 @@ function loanPlanInfo(p: Profile): InfoItem[] {
 // ---------- F2: idle cash ----------
 
 /** One month of essentials, or a conservative stand-in when spending isn't known. */
-function cashBuffer(p: Profile): number {
+/**
+ * Months of spending kept in checking before any cash counts as idle: one with steady pay, two
+ * when pay swings, three with no pay coming in (that cash is what they live on).
+ */
+export function bufferMonths(p: Profile): 1 | 2 | 3 {
+  if (p.income.monthlyNet <= 0) return 3;
+  return p.about.incomeStability === "variable" ? 2 : 1;
+}
+
+function oneMonth(p: Profile): number {
   const cf = cashFlow(p);
   const essentials = cf.needs + cf.debtMinimums;
   if (essentials > 0) return essentials;
   if (p.income.monthlyNet > 0) return p.income.monthlyNet;
   return p.income.grossAnnual > 0 ? (p.income.grossAnnual / 12) * 0.75 : 0;
+}
+
+function cashBuffer(p: Profile): number {
+  return oneMonth(p) * bufferMonths(p);
 }
 
 /** Rate an account earns; unknown checking = 0, unknown anything else = not assessable. */
@@ -292,6 +310,8 @@ export const F2_MIN_YEARLY = 25;
 function f2(p: Profile, questions: Question[]): Opportunity | null {
   const cash = p.accounts.filter((a) => a.type === "cash" && a.balance > 0);
   if (!cash.length) return null;
+  // No pay and no idea what a month costs: there's no safe way to size a buffer.
+  if (p.income.monthlyNet <= 0 && oneMonth(p) <= 0) return null;
   const benchmark = TBILL_3M.value;
   // Keep the buffer in the account that already pays the least.
   let buffer = cashBuffer(p);
@@ -324,13 +344,15 @@ function f2(p: Profile, questions: Question[]): Opportunity | null {
     effort: "15 minutes",
     confidence: "medium",
     steps: [
-      "Keep a month of spending in checking.",
+      bufferMonths(p) === 1 ? "Keep a month of spending in checking." : `Keep ${bufferMonths(p)} months of spending in checking.`,
       `Move the rest (${dollars(assessed)}) to an FDIC- or NCUA-insured savings account paying close to the Treasury bill rate.`,
       "Compare a few; we don't recommend a specific bank.",
     ],
     assumptions: [
       `Benchmark: 3-month Treasury bill yield, ${benchmark}% (${TBILL_3M.asOf}). Savings rates change.`,
-      `A one-month buffer of ${dollars(cashBuffer(p))} stays in checking.`,
+      bufferMonths(p) === 1
+        ? `A one-month buffer of ${dollars(cashBuffer(p))} stays in checking.`
+        : `A ${bufferMonths(p)}-month buffer of ${dollars(cashBuffer(p))} stays in checking, because ${bufferMonths(p) === 3 ? "no pay is coming in right now" : "your pay varies"}.`,
       "Rates you didn't enter for checking are taken as 0%.",
     ],
     guardrail: "Safe: general information, no product named",
@@ -415,7 +437,7 @@ function f3(p: Profile, questions: Question[]): Opportunity | null {
 function f4(p: Profile, taxLeft: number): Opportunity | null {
   const b = p.benefits;
   if (b.studentOrDependent || p.about.age < 18) return null;
-  const own = (p.retirement.contributionPct / 100) * p.income.grossAnnual + p.retirement.otherMonthly * 12;
+  const own = ownDeferral(p) + p.retirement.otherMonthly * 12;
   if (own <= 0) return null;
   const agi = estimatedAgi(p);
   const band = SAVERS_CREDIT_2026.value.bands[b.filingStatus].find((x) => agi <= x.agiUpTo);
@@ -620,14 +642,30 @@ function addDays(iso: string, days: number) {
  * acted (for example, a linked 401(k) now shows the higher contribution) becomes captured at
  * the value it had when it was identified.
  */
+/**
+ * Numbers that can't both be right. Until the user checks them, no new moves are shown: one
+ * absurd figure (a $37,000 monthly payment) would undo trust in all the others.
+ */
+export function inputChecks(p: Profile): Question[] {
+  const qs: Question[] = [];
+  const { monthlyNet: net, grossAnnual: gross } = p.income;
+  if (gross > 0 && net * 12 > gross)
+    qs.push({ code: "F3", ref: "income", prompt: `Your take-home is ${dollars(net)} a month, more than your ${dollars(gross)} yearly pay before tax. Is ${dollars(net)} what you take home in a year?` });
+  const c = p.retirement.contributionPct;
+  if (c > 25 && p.retirement.contributionCheckedPct !== c)
+    qs.push({ code: "F1", ref: "rate", prompt: `You put ${c}% of your pay into your 401(k). Is that right?` });
+  return qs;
+}
+
 export function moneyFound(p: Profile, today: string): MoneyFound {
+  const checks = inputChecks(p);
   const questions: Question[] = [];
   // Non-refundable credits share one tax estimate: education first, then the Saver's Credit
   // (the order of Schedule 3). A dismissed education credit leaves the tax for the next one.
   const education = f13(p, questions, taxFloor(p));
   const educationDismissed = p.found.some((e) => e.key === "F13" && e.status === "dismissed");
   const taxLeft = taxFloor(p) - (educationDismissed ? 0 : education.taxUsed);
-  const detected = [
+  const detected = checks.length ? [] : [
     ...[f1(p), f11(p, questions), f2(p, questions), f3(p, questions), f4(p, taxLeft), f5(p, questions), f12(p, questions), education.o, f14(p)].filter(
       (o): o is Opportunity => !!o,
     ),
@@ -672,6 +710,9 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
   const counting = captured.filter((c) => !c.countsUntil || c.countsUntil > today);
 
   open.sort((a, b) => Number(!!a.held) - Number(!!b.held) || b.amount - a.amount);
+  // Two jobs, or side work, would overstate the match: ask once, when the match is in play.
+  if (open.some((o) => o.code === "F1" || o.code === "F11") && p.retirement.planPayAnnual === undefined && p.income.grossAnnual > 0)
+    questions.push({ code: "F1", ref: "plan_pay", prompt: `How much of your ${dollars(p.income.grossAnnual)} a year is pay from the job with the 401(k)?` });
   // Questions about the bigger, yearly items first; the tax-return questions last.
   const ask = (q: Question) => ["F12", "F13"].indexOf(q.code) + 1;
   questions.sort((a, b) => ask(a) - ask(b));
@@ -700,7 +741,9 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
       foundOneTime: oneTime(open) + oneTime(counting),
       capturedOneTime: oneTime(counting),
     },
-    questions,
+    // While a number needs checking, that's the only question: the others can wait.
+    questions: checks.length ? checks : questions,
+    needsCheck: checks.length > 0,
     searches: forgottenSearches(p, today),
     info: [...investmentInfo(p), ...loanPlanInfo(p), ...withholdingInfo(p)],
     warnings,

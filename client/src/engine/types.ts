@@ -42,6 +42,13 @@ export interface Profile {
      * [{ rate: 1, upToPct: 3 }, { rate: 0.5, upToPct: 5 }]. Empty = use employerMatchPct.
      */
     matchTiers: MatchTier[];
+    /**
+     * Yearly pay from the job that offers the plan, when it isn't all of grossAnnual (a second
+     * job, side work). Undefined = not asked yet; match maths then uses grossAnnual.
+     */
+    planPayAnnual?: number;
+    /** A contribution rate above 25% the user confirmed is right (so it isn't asked again). */
+    contributionCheckedPct?: number;
     /** Additional monthly retirement saving outside the workplace plan (e.g. IRA). */
     otherMonthly: number;
     /** The user's own stock allocation, percent (0–100). Simulated, never recommended. */

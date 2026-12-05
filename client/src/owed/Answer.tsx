@@ -36,6 +36,14 @@ const CHOICES: Record<string, Choice[]> = {
     { label: "No", apply: setBenefits({ eitcLastYear: "no" }) },
     { label: "Not sure", hint: "Look for the “Earned income credit (EIC)” line on last year's Form 1040, or in your tax software's summary." },
   ],
+  "F3:income": [
+    { label: "Yes, that's yearly", apply: (p) => ({ ...p, income: { ...p.income, monthlyNet: Math.round(p.income.monthlyNet / 12) } }) },
+    { label: "No", hint: "Take-home can't be more than pay before tax. Check both numbers in You, Your numbers." },
+  ],
+  "F1:rate": [
+    { label: "Yes, that's right", apply: (p) => ({ ...p, retirement: { ...p.retirement, contributionCheckedPct: p.retirement.contributionPct } }) },
+    { label: "No", hint: "Change it in You, Your numbers: it's the percent of each paycheck that goes into the plan." },
+  ],
   "F13:first_four": [
     { label: "Yes", apply: setBenefits({ educationFirstFour: true }) },
     { label: "No or not sure", apply: setBenefits({ educationFirstFour: false }) },
@@ -43,7 +51,15 @@ const CHOICES: Record<string, Choice[]> = {
 };
 
 /** Questions answered with a number. */
-const NUMBERS: Record<string, { label: string; placeholder: string; ok: (n: number) => boolean; apply: (n: number, q: Question) => (p: Profile) => Profile; none?: (p: Profile) => Profile }> = {
+const NUMBERS: Record<string, { label: string; placeholder: string; ok: (n: number) => boolean; apply: (n: number, q: Question) => (p: Profile) => Profile; none?: (p: Profile) => Profile; noneLabel?: string }> = {
+  "F1:plan_pay": {
+    label: "Pay at the job with the 401(k), $ a year",
+    placeholder: "$40,000",
+    ok: (n) => n > 0 && n < 1e8,
+    apply: (n) => (p) => ({ ...p, retirement: { ...p.retirement, planPayAnnual: n } }),
+    none: (p) => ({ ...p, retirement: { ...p.retirement, planPayAnnual: p.income.grossAnnual } }),
+    noneLabel: "All of it",
+  },
   F2: {
     label: "Interest rate, % APY",
     placeholder: "0.5",
@@ -124,7 +140,7 @@ export function Answer({ q, m }: { q: Question; m: Model }) {
         <button className="ow-btn sm" type="submit" disabled={!ok}>Save</button>
         {spec.none && (
           <button className="ow-btn ghost sm" type="button" onClick={() => update(spec.none!)}>
-            None
+            {spec.noneLabel ?? "None"}
           </button>
         )}
       </div>
