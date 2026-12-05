@@ -1,7 +1,7 @@
 # Questions for counsel
 
 Start with [COUNSEL_BRIEF.md](COUNSEL_BRIEF.md): current facts, and the four questions to ask
-first (C13, C1–C3, C12, C11).
+first (C13, C1–C3, C12, C11, C14).
 
 Context: [REGULATORY_MEMO.md](../REGULATORY_MEMO.md) (facts, sources, every output phrase classified in
 [copy-inventory.csv](copy-inventory.csv)). Each question says what we'd do with the answer.
@@ -72,6 +72,30 @@ for a refundable fee (details: COUNSEL_BRIEF.md, P1; CONCIERGE_AUDIT.md). Is tha
 advice for compensation, or state-regulated planning or credit counseling? Does it change if
 it's free, or if the facilitator only operates the app? What consent and disclaimer text?
 *Use:* needed before the first session.
+
+## Employer channel (ERISA)
+
+**C14. Owed offered as an employer benefit.** We may sell Owed to employers: the employer pays
+a fee, its employees use the same app, and the employer sees only totals ("120 people raised
+their contribution this quarter"), never an individual. The employer would pay from its own
+funds, not from 401(k) or health plan assets. Owed would show the employer's match, vesting,
+HSA and FSA rules, and at a job change the options for an old 401(k).
+- Would the arrangement itself be an "employee welfare benefit plan" under ERISA §3(1), with
+  plan documents, a summary plan description and Form 5500 filings for the employer? What
+  structure avoids that, if anything (employee-paid, no employer endorsement, pure discount)?
+- Would Owed be a plan fiduciary under ERISA §3(21)(A)(ii) by giving investment advice for a
+  fee about the employer's 401(k): the contribution-rate suggestion, or the old-401(k) options
+  at a job change (rollover advice)? Which version of the Department of Labor's fiduciary rule
+  applies today, given the litigation over the 2024 rule?
+- If the answer depends on who pays, does it change if a recordkeeper or benefits broker
+  resells Owed rather than the employer buying directly?
+- Is Owed a "covered service provider" needing §408(b)(2) fee disclosures to the plan?
+- Does totals-only reporting to the employer raise any ERISA, HIPAA (for the HSA and FSA parts)
+  or state privacy issue, and is there a minimum group size below which totals identify people?
+
+*Use:* decides whether the employer channel is a contract and a sales motion, or a regulated
+structure we'd need to build first. Needed before the first employer pilot, not before the
+consumer launch.
 
 ## FTC Safeguards Rule and FTC Act §5
 

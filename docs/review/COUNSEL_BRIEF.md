@@ -2,7 +2,7 @@
 
 A short paid consultation, a few hours, with a lawyer who knows investment-adviser law and
 consumer fintech. This page is what to send first. The full question list is
-[COUNSEL_QUESTIONS.md](COUNSEL_QUESTIONS.md); this brief puts four of them first.
+[COUNSEL_QUESTIONS.md](COUNSEL_QUESTIONS.md); this brief puts five of them first.
 
 ## Owed in one paragraph (facts as of December 2026)
 
@@ -29,7 +29,7 @@ no money. It is pre-launch with no users.
 | Outputs: steps, scores, simulations | Also the money-found moves above, a money calendar, a job-change checklist, and a "when to get a pro" screen that points to kinds of free or paid help, never to a firm. |
 | Names no security or fund | Still true for anything users can see. A demo-only investing screen names ETFs (P4). |
 
-## The four questions, in order
+## The five questions, in order
 
 **P1. The paid concierge sessions (new; see C13). Needed before the first session.**
 We plan to run 20 paid sessions: $29, refundable on request, 45 minutes on video. The founder
@@ -60,9 +60,16 @@ funds cost a year, the target-date year matching their retirement age, and ten w
 with categories ordered by age band. Which parts could ship without registration, and which
 can't?
 
+**P5. Selling Owed to employers (new; see C14).** Instead of, or as well as, the $79
+subscription, an employer would pay for its employees to use Owed, from its own funds. The
+employer sees totals only, never an individual. Does that make Owed, or the arrangement, an
+ERISA plan or a plan fiduciary (especially for the contribution-rate suggestion and old-401(k)
+options at a job change)? What structure keeps it simple? Not needed before the consumer
+launch; needed before the first employer pilot.
+
 ## What we need back
 
-For each of P1–P4: can we do it as described; if not, what would change the answer
+For each of P1–P5: can we do it as described; if not, what would change the answer
 (wording, removing an output, a different structure); and anything we must not do. A short
 written answer is enough. If P2's answer is "you'd need to register", the cost and timeline of
 registering, compared with redesigning the outputs.

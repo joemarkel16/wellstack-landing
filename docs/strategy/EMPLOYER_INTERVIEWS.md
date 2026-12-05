@@ -78,6 +78,7 @@ can see an individual's finances.*
 **Go bar for testing the employer channel:** at least 3 of 5 describe underuse as a known
 problem they've tried to fix, at least 2 already spend on financial wellness, and at least 1
 offers a pilot or an introduction to whoever decides. Below that, stay consumer-first.
+Before any pilot, counsel must answer C14 (ERISA) in [COUNSEL_QUESTIONS.md](../review/COUNSEL_QUESTIONS.md).
 
 ## Guardrails
 
