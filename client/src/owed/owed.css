@@ -171,6 +171,12 @@ button.ow-card:hover, .ow-row:hover { border-color: var(--line-2); }
 .ow-link-card small { font-size: 13px; color: var(--muted); }
 .ow-cal { flex: none; width: 52px; height: 64px; border-radius: 12px; background: var(--accent); color: var(--ink); display: flex; flex-direction: column; justify-content: flex-end; padding: 7px; font-family: var(--serif); font-size: 20px; line-height: 1; }
 
+.ow-rhythm { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ow-rhythm .weeks { display: flex; gap: 4px; }
+.ow-rhythm .weeks i { width: 12px; height: 28px; border-radius: 4px; background: rgba(239, 237, 228, 0.08); }
+.ow-rhythm .weeks i.on { background: var(--accent); }
+.ow-rhythm .weeks i.now { box-shadow: inset 0 0 0 1.5px var(--accent); }
+
 /* ---------- buttons ---------- */
 .ow-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 22px;

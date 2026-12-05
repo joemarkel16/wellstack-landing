@@ -20,6 +20,7 @@ a real data provider, or marketing.
 | `8d910a1` | Read-only account linking: sandbox provider, encrypted tokens, sync sealed to the device key |
 | `79ace20` | The Owed app itself: mobile-first screens on the real engine, e2e extended to linking |
 | `6fe77e9` | Welcome screen, dark sign-in, contrast fixes, old shell removed |
+| next | Weekly streak, derived only from the Money Found log |
 
 ## What a user can do now
 
@@ -32,6 +33,7 @@ a real data provider, or marketing.
    - This week's move.
    - Last month's recap.
    - Zero Day.
+   - A weekly streak: weeks in which you marked a move done or set one aside on purpose.
    - Questions that would unlock more moves.
    - The waiting and captured lists.
 4. **Move.** Steps, every assumption behind the number, and "I did this" or "Not for me". The
@@ -64,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 103 client + 19 server, passing |
+| Unit and property tests | 107 client + 19 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -106,9 +108,9 @@ The E2E run covers:
 
   `client/src/engine/reference.ts` marks all three as secondary, and the app says so under
   "About these figures".
-- **No weekly streak yet.** The design canvas shows a "6 weeks in a row" streak. I left it out
-  because nothing records weekly activity yet, and a made-up streak would break the honesty
-  rules.
+- **The streak counts only logged actions.** It is derived from when moves were marked done or
+  set aside, so a week with nothing to act on still breaks it. Whether that feels fair is a
+  question for interviews.
 - **No paywall or pricing.** The $79 price on the canvas Welcome screen isn't shown. Pricing is
   a Phase 0 test.
 
@@ -117,5 +119,5 @@ The E2E run covers:
 1. Run the concierge audit and interviews with the sample profile and the real app side by side.
 2. Choose a data provider and work out what its contract and security review need.
 3. Verify the three reference figures against their primary sources.
-4. Add a weekly activity record, which would honestly support a streak and the lock-screen
-   nudges on canvas board 9.
+4. Lock-screen nudges (canvas board 9) need push notifications, which in turn need a native
+   shell or a web-push service. They are not built.

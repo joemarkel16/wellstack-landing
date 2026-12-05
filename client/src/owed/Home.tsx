@@ -1,4 +1,5 @@
 import { monthlyRecap, lastRecapMonth } from "../engine/recap";
+import { rhythm } from "../engine/streak";
 import { monthName } from "../engine/zeroDay";
 import { fmt, firstName, greeting, longDate, type Model } from "./model";
 import { Ico } from "./ui";
@@ -15,6 +16,7 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
   const recapMonth = lastRecapMonth(profile, today);
   const recap = recapMonth ? monthlyRecap(profile, mf, recapMonth) : undefined;
   const empty = profile.accounts.length + profile.debts.length === 0 && profile.income.monthlyNet === 0;
+  const r = rhythm(profile.found, today);
   const segs = [...mf.captured.map((o) => ({ k: o.key, w: o.amount, got: true })), ...mf.open.map((o) => ({ k: o.key, w: o.amount, got: false }))];
 
   return (
@@ -59,7 +61,7 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
       {top && (
         <button className="ow-move ow-in" onClick={() => go({ name: "move", key: top.key })}>
           <div className="top">
-            <span className="ow-pill">This week's move</span>
+            <span className="ow-pill">{r.actedThisWeek ? "Next move, when you're ready" : "This week's move"}</span>
             <span style={{ color: "#3f4a45" }}>{top.effort}</span>
           </div>
           <span className="title">{top.title}</span>
@@ -75,6 +77,20 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
           <span className="ow-h2">Nothing waiting right now</span>
           <p className="muted">Every move we can see is done or set aside. We'll look again each time your balances update.</p>
         </div>
+      )}
+
+      {r.weeks.some((w) => w.acted) && (
+        <section className="ow-rhythm">
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span style={{ fontWeight: 500 }}>
+              {r.streak >= 2 ? `${r.streak} weeks in a row` : r.streak === 1 ? (r.actedThisWeek ? "Done this week" : "1 week so far") : "Start a new run this week"}
+            </span>
+            <small className="muted">One move a week, done or set aside on purpose</small>
+          </div>
+          <div className="weeks" role="img" aria-label={`Last ${r.weeks.length} weeks: ${r.weeks.filter((w) => w.acted).length} with a move${r.actedThisWeek ? "" : ", this week still open"}`}>
+            {r.weeks.map((w) => <i key={w.start} className={w.acted ? "on" : w.current ? "now" : ""} />)}
+          </div>
+        </section>
       )}
 
       {recap && recap.change !== undefined && (
