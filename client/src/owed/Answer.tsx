@@ -136,10 +136,10 @@ export function Answer({ q, m }: { q: Question; m: Model }) {
         </button>
       )}
       <div style={{ display: "flex", gap: 8 }}>
-        <input id={id} className="ow-input" style={{ height: 44, fontSize: 17 }} inputMode="decimal" placeholder={spec.placeholder} aria-label={spec.label} value={v} onChange={(e) => setV(e.target.value)} />
+        <input id={id} className="ow-input" style={{ height: 44, fontSize: 17, minWidth: 0 }} inputMode="decimal" placeholder={spec.placeholder} aria-label={spec.label} value={v} onChange={(e) => setV(e.target.value)} />
         <button className="ow-btn sm" type="submit" disabled={!ok}>Save</button>
         {spec.none && (
-          <button className="ow-btn ghost sm" type="button" onClick={() => update(spec.none!)}>
+          <button className="ow-btn ghost sm" type="button" style={{ whiteSpace: "nowrap", flexShrink: 0 }} onClick={() => update(spec.none!)}>
             {spec.noneLabel ?? "None"}
           </button>
         )}
