@@ -30,7 +30,7 @@ The match and HSA are mostly one-time fixes.
 
 | Company | Evidence | Grade |
 |---|---|---|
-| Rocket Money | **$390M revenue in 2025, $351M from subscriptions**, up from $297M ([aggregator citing Rocket Companies' 10-K](https://tracenable.com/company/rocket-companies/revenue-by-business-segment)); 4.1M premium members end-2024 ([Rocket Companies](https://ir.rocketcompanies.com/news-and-events/press-releases/press-release-details/2025/Rocket-Companies-Announces-Fourth-Quarter-and-Full-Year-2024-Results/default.aspx)). | A / C |
+| Rocket Money | **$351M subscription revenue in 2025**, up from $267M (2024) and $179M (2023); **4.58M paying subscribers** at end-2025, up from 4.12M. Both from Rocket Companies' FY2025 Form 10-K: subscribers in MD&A "Key Performance Indicators"; subscription revenue in the revenue-recognition note ([10-K](https://www.sec.gov/Archives/edgar/data/1805284/000162828026013283/rkt-20251231.htm); [XBRL detail R51](https://www.sec.gov/Archives/edgar/data/1805284/000162828026013283/R51.htm)). That note labels the line "Subscription Revenue" without naming Rocket Money, but Rocket Money is the company's subscription business. A **$390M total** (with other fees) is reported by [an aggregator](https://tracenable.com/company/rocket-companies/revenue-by-business-segment) but wasn't found in the 10-K pages checked (December 2026); don't quote it. | A |
 | Monarch | **$100M ARR** in September 2026, from $60M at end-2025; 1M+ members; $850M valuation (May 2025) ([Sacra](https://sacra.com/research/monarch-money); [FF News](https://ffnews.com/news/monarch-hits-100m-in-arr-acquires-mbi-to-accelerate-next-phase-of-growth-1914dbc1)). Built on a $99-a-year subscription. | B |
 | Cleo | **1.3M paying subscribers**, **$254M revenue** in 2025, but ~62% from cash advances, not subscriptions ([Cleo](https://web.meetcleo.com/2025-annual-report); [Sacra](https://sacra.com/c/cleo/)). | A / B |
 
@@ -77,7 +77,7 @@ The data supports Owed as a venture **with two conditions**:
 1. **The money exists at scale and much of it recurs.** One in five eligible people miss the
    EITC every year, half of workers don't know the Saver's Credit exists, four in ten FSA
    holders forfeit every year, and young workers change jobs every ~3 years. Strong support.
-2. **People and employers pay.** Rocket Money ($390M) and Monarch ($100M ARR) prove the
+2. **People and employers pay.** Rocket Money ($351M in subscriptions, per its 10-K) and Monarch ($100M ARR) prove the
    consumer subscription; PwC, PNC and Alight show employer pull. Strong support.
 3. **But consumer unit economics are tight.** At $79 a year with typical renewal rates, Owed
    can afford only about $47 to win each customer. Either renewals must beat the category
