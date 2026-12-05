@@ -177,6 +177,34 @@ offline. Usability testing checks whether they do (USABILITY_SCRIPT task 1).
 
 **Status: Fixed** (no email channel). **Accepted** (where users put the kit).
 
+### T8 — Account linking (provider access tokens and synced data)
+
+Linking is read-only and optional. Two things are new on the server: provider access tokens,
+and synced balances (PROTOCOL §12).
+
+**Synced data.** Sealed on arrival to the device's P-256 public key, with a fresh ephemeral key
+per message and an AAD that binds the blob to its user, link and message. The server has no key
+that opens it. A database thief (T1) gets ciphertext. A malicious operator (T2) can't read past
+syncs. They *can* read data while it passes through server memory during a fetch, before it is
+sealed. That is inherent to server-side aggregation, and it's the reason for the warning below.
+
+**Access tokens.** These must work without the user, so they can't be end-to-end encrypted.
+They're encrypted at rest under `LINK_TOKEN_KEY` (AES-256-GCM, AAD = user and link). A DB thief
+without the key gets nothing usable. Someone holding both the DB and the key can pull read-only
+balances from the provider until the user unlinks or the provider expires the token. They can't
+move money: the provider interface has no write calls, and production scopes must be read-only.
+
+**What the user is told:** linking means "WellStack can see these balances while it fetches
+them". Typing numbers in by hand keeps the old guarantee (the server never sees them).
+
+**Abuse limits:** manual sync at most once a minute per link. A failing provider marks the link
+`needs_reconnect` and does nothing else. Unlinking revokes the token with the provider and
+deletes the link and its sealed blobs.
+
+**Status: Mitigated** (sealed at rest, tokens encrypted, read-only). **Accepted** (in-memory
+exposure during a fetch, which is inherent). **Open** (KMS integration and the real provider's
+security review are needed before production).
+
 ## 4. Cryptographic limits accepted
 
 | Limit | Source | Why accepted |
@@ -184,6 +212,7 @@ offline. Usability testing checks whether they do (USABILITY_SCRIPT task 1).
 | ≤ 2³² GCM encryptions per key with random IVs | SP 800-38D §8.3 | One DEK, one save per debounce. More than 10⁵ years at 1 save per second. |
 | Recovery-key HKDF uses a zero salt | RFC 5869 §3.1 (salt optional for uniform IKM) | IKM is 160 uniformly random bits |
 | PBKDF2 is not memory-hard | SP 800-132 §5.2; RFC 9106 §1 | Matters only for T1+T5, see above |
+| ECDH P-256 for sealing, not a post-quantum KEM | SP 800-56A | Read-only balances with short value lifetime; revisit when a WebCrypto PQ KEM ships |
 | JS can't reliably erase memory | — | Buffers are zeroed on a best-effort basis, and the KEK and DEK are non-extractable `CryptoKey`s |
 
 ## 5. Out of scope

@@ -15,8 +15,15 @@ const debtArb = fc.record({
   apr: fc.integer({ min: 0, max: 3500 }).map((x) => x / 100),
   minPayment: money(1_500),
 }) as fc.Arbitrary<Debt>;
-/** Debts whose minimum at least covers a month of interest (so they amortize). */
-const amortizing = debtArb.map((d) => ({ ...d, minPayment: Math.max(d.minPayment, Math.ceil((d.balance * d.apr) / 1200) + 10) }));
+/**
+ * Debts whose minimum covers a month of interest plus 1/480 of the balance, so each pays off
+ * inside the planner's 600-month horizon. (Interest + $10 was not enough: $6,000.01 at 0% with a
+ * $10 minimum takes 601 months, which the planner rightly reports as never paying off.)
+ */
+const amortizing = debtArb.map((d) => ({
+  ...d,
+  minPayment: Math.max(d.minPayment, Math.ceil((d.balance * d.apr) / 1200 + d.balance / 480) + 10),
+}));
 
 const profileArb: fc.Arbitrary<Profile> = fc
   .record({

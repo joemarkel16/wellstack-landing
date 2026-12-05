@@ -202,3 +202,45 @@ the throttled JS thread, so this harness **cannot** emulate a low-end phone for 
 Vector files come from the PyPI `cryptography_vectors` package and the RFC texts, via
 `scripts/gen-fixtures.py`. That script cross-checks each parsed vector against Python's
 `hashlib` and `cryptography` before writing the JSON.
+| Sealed sync: server seals, device opens; wrong context, tamper and wrong recipient all rejected | cross-implementation | `client/src/crypto/seal.test.ts` (opens `server/src/seal.ts` output) |
+| Link flow: no plaintext or raw provider token at rest; blob bound to user, link and message; rate limit; reconnect; unlink | API | `server/test/link.test.ts` |
+
+## 12. Account linking: sealed sync (new)
+
+Read-only aggregation of bank, card, loan, workplace-plan and brokerage balances. The server
+must fetch without the user present, so it holds the provider access token. It must never hold
+the data it fetches in readable form.
+
+**Sealing key.** On first link the device makes a P-256 key pair. The public point (raw,
+65 bytes) goes to the server. The private key is exported as PKCS#8 and encrypted under the vault
+DEK: `AES-256-GCM(DEK, iv, pkcs8, aad = "owed/v1/sealkey")`. The server stores the wrapped key for
+the user's other devices but can't unwrap it. Replacing the key deletes anything sealed to the
+old one.
+
+**Seal (server), once per fetch:**
+
+```
+eph   = new P-256 key pair                         (discarded after use)
+z     = ECDH(eph.private, recipient.public)
+k     = HKDF-SHA256(ikm = z, salt = eph.pub ‖ recipient.pub, info = "owed/v1/seal")
+ct    = AES-256-GCM(k, iv = 96 random bits, pt = JSON(SyncPayload),
+                    aad = "owed/v1/seal|" ‖ userId ‖ "|" ‖ linkId ‖ "|" ‖ sealedId)
+store { id: sealedId, linkId, blob: { v: 1, epk, iv, ct } }
+```
+
+The AAD binds each blob to one user, one link and one message. A server that moves a blob to
+another user or link, or replays it under another id, produces a blob that fails to open. The
+payload is JSON in memory only and is never logged.
+
+**Open (device):** the mirror. The merged result goes into the vault, which is encrypted as
+before (§5). The device then deletes the blob (`DELETE /sync/:id`). At most three unopened blobs
+are kept per link.
+
+**Access tokens at rest:** `AES-256-GCM(LINK_TOKEN_KEY, iv, token, aad = userId ‖ "|" ‖ linkId)`.
+The key comes from the environment (a KMS in production) and is required when
+`NODE_ENV=production`. This is server-side encryption, not end-to-end; THREAT_MODEL T8 says what
+that does and doesn't protect.
+
+**Provider.** Behind one interface (`server/src/aggregator.ts`). The shipped provider is a
+deterministic sandbox with fixture institutions. A real provider needs a contract, its
+security review, and the concierge audit gate in PRODUCT_SPEC before it's switched on.

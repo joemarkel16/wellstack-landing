@@ -19,6 +19,32 @@ export interface UserRecord {
   /** Same DEK wrapped under a recovery key the user stores offline. */
   recovery: { hash: string; salt: string; wrappedDek: string };
   vault: { version: number; blob: string | null; updatedAt: string };
+  /**
+   * Public key that synced account data is sealed to, and its private half wrapped under the
+   * vault DEK (ciphertext the server cannot open). Absent until the user links an account.
+   */
+  sealKey?: { publicKey: string; wrappedPrivateKey: string; createdAt: string };
+  /** Linked institutions. `token` is the provider access token, encrypted under a server key. */
+  links?: LinkRecord[];
+  /** Synced data waiting for the client: sealed to `sealKey`, deleted once the client merges it. */
+  sealed?: SealedRecord[];
+}
+
+export interface LinkRecord {
+  id: string;
+  provider: string;
+  institution: { id: string; name: string };
+  token: string;
+  createdAt: string;
+  lastSyncAt?: string;
+  status: "ok" | "needs_reconnect";
+}
+
+export interface SealedRecord {
+  id: string;
+  linkId: string;
+  createdAt: string;
+  blob: { v: 1; epk: string; iv: string; ct: string };
 }
 
 export interface Store {

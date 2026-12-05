@@ -5,7 +5,9 @@ import path from "node:path";
 import { z } from "zod";
 import { SessionManager, type SessionKind } from "./sessions.js";
 import { AttemptLimiter, checkVerifier, decoySalt, hashVerifier, securityHeaders } from "./security.js";
-import type { Store, UserRecord } from "./store.js";
+import type { LinkRecord, Store, UserRecord } from "./store.js";
+import { SandboxProvider, TokenBox, type AggregatorProvider, type SyncPayload } from "./aggregator.js";
+import { isP256PublicKey, sealJson } from "./seal.js";
 
 /** Minimum PBKDF2 work factor the server will accept from a client (OWASP 2023+). */
 export const MIN_ITERATIONS = 600_000;
@@ -50,7 +52,14 @@ const schemas = {
     recovery: z.object({ verifier, wrappedDek: wrappedKey }).optional(),
   }),
   deleteAccount: z.object({ authVerifier: verifier }),
+  sealKey: z.object({ publicKey: base64(80, 96), wrappedPrivateKey: base64(40, 1024) }),
+  exchange: z.object({ publicToken: z.string().min(8).max(200) }),
 };
+
+/** Minimum gap between syncs of one link; each sync costs a provider call. */
+const SYNC_INTERVAL_MS = 60_000;
+/** Sealed blobs waiting for the client; older ones are replaced, not piled up. */
+const MAX_SEALED_PER_LINK = 3;
 
 class HttpError extends Error {
   constructor(public status: number, public code: string, message?: string) {
@@ -69,11 +78,17 @@ export interface AppOptions {
   decoySecret?: Buffer;
   /** Directory of the built client to serve (production). */
   staticDir?: string;
+  /** Account aggregation provider; the sandbox by default. */
+  provider?: AggregatorProvider;
+  /** Encrypts provider access tokens at rest. */
+  tokenBox?: TokenBox;
 }
 
 export function createApp(opts: AppOptions) {
   const { store } = opts;
   const sessions = opts.sessions ?? new SessionManager();
+  const provider = opts.provider ?? new SandboxProvider();
+  const tokenBox = opts.tokenBox ?? TokenBox.fromEnv();
   const decoySecret = opts.decoySecret ?? randomBytes(32);
   const ipLimiter = new AttemptLimiter(20, 15 * 60_000);
   const accountLimiter = new AttemptLimiter(8, 15 * 60_000);
@@ -235,6 +250,125 @@ export function createApp(opts: AppOptions) {
     // Credentials changed: every existing session (other devices, the recovery session) is revoked.
     sessions.revokeAllFor(u.id);
     res.json({ token: sessions.create(u.id) });
+  });
+
+  // ---------- account linking (read-only aggregation, sealed to the user's key) ----------
+
+  const linkView = (l: LinkRecord) => ({ id: l.id, institution: l.institution, createdAt: l.createdAt, lastSyncAt: l.lastSyncAt, status: l.status });
+
+  r.get("/link/key", requireAuth("full"), async (req: AuthedRequest, res) => {
+    const u = await loadUser(req);
+    res.json({ sealKey: u.sealKey ? { publicKey: u.sealKey.publicKey, wrappedPrivateKey: u.sealKey.wrappedPrivateKey } : null });
+  });
+
+  // Setting a new key discards anything sealed to the old one.
+  r.put("/link/key", requireAuth("full"), async (req: AuthedRequest, res) => {
+    const body = parse(schemas.sealKey, req.body);
+    if (!isP256PublicKey(body.publicKey)) throw new HttpError(400, "INVALID_REQUEST", "publicKey must be a raw P-256 point");
+    await store.updateUser(req.auth!.userId, (cur) => ({
+      ...cur,
+      sealKey: { ...body, createdAt: new Date().toISOString() },
+      sealed: [],
+    }));
+    res.status(204).end();
+  });
+
+  r.get("/link/institutions", requireAuth("full"), (_req, res) => {
+    res.json({ provider: provider.name, institutions: provider.institutions() });
+  });
+
+  r.get("/links", requireAuth("full"), async (req: AuthedRequest, res) => {
+    res.json({ links: ((await loadUser(req)).links ?? []).map(linkView) });
+  });
+
+  /** Fetch from the provider and store the result sealed to the user's key. Never logs data. */
+  const syncLink = async (u: UserRecord, link: LinkRecord): Promise<LinkRecord> => {
+    if (!u.sealKey) throw new HttpError(409, "NO_SEAL_KEY", "Set up a sealing key before linking.");
+    let data: Awaited<ReturnType<AggregatorProvider["fetch"]>>;
+    try {
+      data = await provider.fetch(tokenBox.open(link.token, `${u.id}|${link.id}`));
+    } catch {
+      const failed = { ...link, status: "needs_reconnect" as const };
+      await store.updateUser(u.id, (cur) => ({ ...cur, links: (cur.links ?? []).map((l) => (l.id === link.id ? failed : l)) }));
+      return failed;
+    }
+    const now = new Date().toISOString();
+    const payload: SyncPayload = { ...data, linkId: link.id, provider: provider.name, fetchedAt: now };
+    const sealedId = randomUUID();
+    const blob = await sealJson(u.sealKey.publicKey, payload, `${u.id}|${link.id}|${sealedId}`);
+    const synced = { ...link, lastSyncAt: now, status: "ok" as const };
+    await store.updateUser(u.id, (cur) => {
+      const others = (cur.sealed ?? []).filter((x) => x.linkId !== link.id);
+      const mine = (cur.sealed ?? []).filter((x) => x.linkId === link.id).slice(-(MAX_SEALED_PER_LINK - 1));
+      return {
+        ...cur,
+        links: (cur.links ?? []).map((l) => (l.id === link.id ? synced : l)),
+        sealed: [...others, ...mine, { id: sealedId, linkId: link.id, createdAt: now, blob }],
+      };
+    });
+    return synced;
+  };
+
+  r.post("/link/exchange", requireAuth("full"), async (req: AuthedRequest, res) => {
+    const body = parse(schemas.exchange, req.body);
+    const u = await loadUser(req);
+    if (!u.sealKey) throw new HttpError(409, "NO_SEAL_KEY", "Set up a sealing key before linking.");
+    let exchanged: Awaited<ReturnType<AggregatorProvider["exchange"]>>;
+    try {
+      exchanged = await provider.exchange(body.publicToken);
+    } catch {
+      throw new HttpError(400, "LINK_FAILED", "That connection didn't work. Try again.");
+    }
+    const id = randomUUID();
+    const link: LinkRecord = {
+      id,
+      provider: provider.name,
+      institution: { id: exchanged.institution.id, name: exchanged.institution.name },
+      token: tokenBox.seal(exchanged.accessToken, `${u.id}|${id}`),
+      createdAt: new Date().toISOString(),
+      status: "ok",
+    };
+    await store.updateUser(u.id, (cur) => ({ ...cur, links: [...(cur.links ?? []), link] }));
+    const synced = await syncLink({ ...u, links: [...(u.links ?? []), link] }, link);
+    res.status(201).json({ link: linkView(synced) });
+  });
+
+  r.post("/link/:id/sync", requireAuth("full"), async (req: AuthedRequest, res) => {
+    const u = await loadUser(req);
+    const link = (u.links ?? []).find((l) => l.id === req.params.id);
+    if (!link) throw new HttpError(404, "NOT_FOUND");
+    if (link.lastSyncAt && Date.now() - Date.parse(link.lastSyncAt) < SYNC_INTERVAL_MS) {
+      return res.json({ link: linkView(link), skipped: true });
+    }
+    res.json({ link: linkView(await syncLink(u, link)) });
+  });
+
+  r.delete("/link/:id", requireAuth("full"), async (req: AuthedRequest, res) => {
+    const u = await loadUser(req);
+    const link = (u.links ?? []).find((l) => l.id === req.params.id);
+    if (!link) throw new HttpError(404, "NOT_FOUND");
+    try {
+      await provider.revoke(tokenBox.open(link.token, `${u.id}|${link.id}`));
+    } catch {
+      // A token we can no longer open is already useless; remove the record either way.
+    }
+    await store.updateUser(u.id, (cur) => ({
+      ...cur,
+      links: (cur.links ?? []).filter((l) => l.id !== link.id),
+      sealed: (cur.sealed ?? []).filter((s) => s.linkId !== link.id),
+    }));
+    res.status(204).end();
+  });
+
+  r.get("/sync", requireAuth("full"), async (req: AuthedRequest, res) => {
+    const u = await loadUser(req);
+    res.json({ sealed: (u.sealed ?? []).map(({ id, linkId, createdAt, blob }) => ({ id, linkId, createdAt, blob, context: `${u.id}|${linkId}|${id}` })) });
+  });
+
+  // The client deletes a blob once it has merged it into the vault.
+  r.delete("/sync/:id", requireAuth("full"), async (req: AuthedRequest, res) => {
+    await store.updateUser(req.auth!.userId, (cur) => ({ ...cur, sealed: (cur.sealed ?? []).filter((s) => s.id !== req.params.id) }));
+    res.status(204).end();
   });
 
   r.delete("/account", requireAuth("full"), async (req: AuthedRequest, res) => {

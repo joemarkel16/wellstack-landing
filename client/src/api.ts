@@ -1,4 +1,5 @@
 import type { KdfParams } from "./crypto/vault";
+import type { Sealed } from "./crypto/seal";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public body?: unknown) {
@@ -68,4 +69,29 @@ export const api = {
     recovery?: { verifier: string; wrappedDek: string };
   }) => call<{ token: string }>("PUT", "/account/credentials", body),
   deleteAccount: (authVerifier: string) => call<void>("DELETE", "/account", { authVerifier }),
+
+  // Account linking (PROTOCOL §12). Read-only; synced data arrives sealed to this device's key.
+  getSealKey: () => call<{ sealKey: { publicKey: string; wrappedPrivateKey: string } | null }>("GET", "/link/key"),
+  putSealKey: (publicKey: string, wrappedPrivateKey: string) => call<void>("PUT", "/link/key", { publicKey, wrappedPrivateKey }),
+  institutions: () => call<{ provider: string; institutions: Institution[] }>("GET", "/link/institutions"),
+  links: () => call<{ links: LinkView[] }>("GET", "/links"),
+  exchange: (publicToken: string) => call<{ link: LinkView }>("POST", "/link/exchange", { publicToken }),
+  syncLink: (id: string) => call<{ link: LinkView; skipped?: boolean }>("POST", `/link/${encodeURIComponent(id)}/sync`),
+  unlink: (id: string) => call<void>("DELETE", `/link/${encodeURIComponent(id)}`),
+  pendingSync: () => call<{ sealed: { id: string; linkId: string; createdAt: string; blob: Sealed; context: string }[] }>("GET", "/sync"),
+  ackSync: (id: string) => call<void>("DELETE", `/sync/${encodeURIComponent(id)}`),
 };
+
+export interface Institution {
+  id: string;
+  name: string;
+  offers: ("cash" | "retirement" | "investment" | "debt")[];
+}
+
+export interface LinkView {
+  id: string;
+  institution: { id: string; name: string };
+  createdAt: string;
+  lastSyncAt?: string;
+  status: "ok" | "needs_reconnect";
+}
