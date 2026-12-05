@@ -25,6 +25,8 @@ export interface Profile {
   found: FoundEntry[];
   /** Month-end net worth snapshots, oldest first (for Zero Day and recaps). */
   history: NetWorthPoint[];
+  /** Forgotten money (F7): searches for unclaimed property and old workplace plans. */
+  forgotten: Forgotten;
   retirement: {
     /** Percent of gross salary the user contributes to a workplace plan. */
     contributionPct: number;
@@ -163,6 +165,33 @@ export interface FoundEntry {
   dismissedAt?: string;
 }
 
+/** What a search turned up. Amounts are only what an official search showed the user. */
+export interface SearchResult {
+  /** ISO date of the last search. */
+  searchedAt?: string;
+  /** Dollars found; 0 = searched, nothing found. Undefined = not searched yet. */
+  found?: number;
+}
+
+/** A state (or DC) the user lived or worked in: unclaimed property is held by the state. */
+export interface ForgottenPlace extends SearchResult {
+  /** USPS code, e.g. "CA". */
+  code: string;
+}
+
+/** A past employer whose retirement plan the user may have left money in. */
+export interface PastEmployer extends SearchResult {
+  id: string;
+  name: string;
+  /** Year they left, if known. */
+  leftYear?: number;
+}
+
+export interface Forgotten {
+  places: ForgottenPlace[];
+  employers: PastEmployer[];
+}
+
 export interface NetWorthPoint {
   /** Month, YYYY-MM. */
   month: string;
@@ -196,6 +225,10 @@ export function normalizeProfile(raw: Profile): Profile {
     recurring: Array.isArray(raw.recurring) ? raw.recurring : [],
     found: Array.isArray(raw.found) ? raw.found : [],
     history: Array.isArray(raw.history) ? raw.history : [],
+    forgotten: {
+      places: Array.isArray(raw.forgotten?.places) ? raw.forgotten.places : [],
+      employers: Array.isArray(raw.forgotten?.employers) ? raw.forgotten.employers : [],
+    },
     retirement: { ...base.retirement, ...retirement, matchTiers: Array.isArray(retirement.matchTiers) ? retirement.matchTiers : [] },
     settings: { ...base.settings, ...raw.settings },
   };
@@ -221,6 +254,7 @@ export function emptyProfile(): Profile {
     recurring: [],
     found: [],
     history: [],
+    forgotten: { places: [], employers: [] },
     retirement: {
       contributionPct: 0,
       employerMatchPct: 0,

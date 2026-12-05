@@ -1,11 +1,12 @@
 import { cashFlow, HIGH_INTEREST_APR } from "./advisor";
-import {
+import { FORGOTTEN_SOURCES,
   BENCHMARK_MAX_AGE_DAYS,
   daysBetween,
   SAVERS_CREDIT_2026,
   STANDARD_DEDUCTION_2026,
   TBILL_3M,
 } from "./reference";
+import { forgottenOpportunities, forgottenSearches, type ForgottenSearch } from "./forgotten";
 import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from "./types";
 
 /**
@@ -25,13 +26,15 @@ import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from 
  * advice (REGULATORY_MEMO, COUNSEL_QUESTIONS C2).
  */
 
-export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6";
+export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7";
 
 export interface Opportunity {
   /** Stable key, matched against the Money Found log. */
   key: string;
   code: OpportunityCode;
   title: string;
+  /** Past-tense title for when it's captured (receipts, captured lists). */
+  doneTitle?: string;
   /** Dollars. */
   amount: number;
   cadence: "yearly" | "one_time";
@@ -76,6 +79,8 @@ export interface MoneyFound {
     capturedOneTime: number;
   };
   questions: Question[];
+  /** Forgotten-money searches to do: no dollar figure until a search shows one. */
+  searches: ForgottenSearch[];
   info: InfoItem[];
   /** Reference data that is stale or unverified. Shown in settings, never hidden. */
   warnings: string[];
@@ -417,9 +422,10 @@ function addDays(iso: string, days: number) {
  */
 export function moneyFound(p: Profile, today: string): MoneyFound {
   const questions: Question[] = [];
-  const detected = [f1(p), f2(p, questions), f3(p, questions), f4(p), f5(p, questions)].filter(
-    (o): o is Opportunity => !!o,
-  );
+  const detected = [
+    ...[f1(p), f2(p, questions), f3(p, questions), f4(p), f5(p, questions)].filter((o): o is Opportunity => !!o),
+    ...forgottenOpportunities(p),
+  ];
   const log = new Map(p.found.map((e) => [e.key, e]));
   const open: Opportunity[] = [];
   const captured: Opportunity[] = [...f6(p)];
@@ -428,7 +434,7 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
   for (const o of detected) {
     const e = log.get(o.key);
     if (e?.status === "dismissed") dismissed.push({ ...o, status: "dismissed" });
-    else if (e?.status === "captured") captured.push({ ...o, amount: e.annual, status: "captured", capturedAt: e.capturedAt });
+    else if (e?.status === "captured") captured.push({ ...o, title: o.doneTitle ?? o.title, amount: e.annual, status: "captured", capturedAt: e.capturedAt });
     else open.push(o);
   }
   // Logged items no longer detected: captured ones keep counting. Identified ones count as
@@ -443,7 +449,7 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
       code: e.key.slice(0, 2) as OpportunityCode,
       title: TITLES[e.key.slice(0, 2) as OpportunityCode] ?? e.key,
       amount: e.annual,
-      cadence: e.key.startsWith("F4") ? "one_time" : "yearly",
+      cadence: e.key.startsWith("F4") || e.key.startsWith("F7") ? "one_time" : "yearly",
       effort: "5 minutes",
       confidence: "high",
       steps: [],
@@ -463,7 +469,8 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
   const warnings: string[] = [];
   const age = daysBetween(TBILL_3M.asOf, today);
   if (age > BENCHMARK_MAX_AGE_DAYS) warnings.push(`The Treasury bill benchmark is ${age} days old.`);
-  for (const d of [TBILL_3M, SAVERS_CREDIT_2026, STANDARD_DEDUCTION_2026])
+  const forgottenInUse = p.forgotten.places.length + p.forgotten.employers.length > 0;
+  for (const d of [TBILL_3M, SAVERS_CREDIT_2026, STANDARD_DEDUCTION_2026, ...(forgottenInUse ? [FORGOTTEN_SOURCES] : [])])
     if (d.retrieved === "secondary") warnings.push(`Unverified against the primary source: ${d.source}.`);
   if (Number(today.slice(0, 4)) > SAVERS_CREDIT_2026.value.taxYear + 1)
     warnings.push("Saver's Credit figures are for an old tax year.");
@@ -480,6 +487,7 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
       capturedOneTime: oneTime(counting),
     },
     questions,
+    searches: forgottenSearches(p, today),
     info: investmentInfo(p),
     warnings,
   };
@@ -502,6 +510,7 @@ const TITLES: Record<OpportunityCode, string> = {
   F4: "Claimed the Saver's Credit",
   F5: "Opened your HSA",
   F6: "Cancelled a subscription",
+  F7: "Found forgotten money",
 };
 
 /** Log changes: mark an item captured or dismissed, or record it as identified. */

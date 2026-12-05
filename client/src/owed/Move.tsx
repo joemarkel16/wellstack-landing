@@ -20,6 +20,7 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
     );
   }
 
+  const back = () => go(o.code === "F7" ? { name: "forgotten" } : { name: "home" });
   const salary = profile.income.grossAnnual;
   const matchAt = (c: number) => (employerMatchPct(tiers, c) / 100) * salary;
   const takeHomeCost = ((pct - profile.retirement.contributionPct) / 100) * salary / 12;
@@ -30,15 +31,22 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
       // Where the profile holds the fact the move changes, record it, so the data agrees.
       if (o.code === "F1") next = { ...next, retirement: { ...next.retirement, contributionPct: pct } };
       if (o.code === "F5") next = { ...next, benefits: { ...next.benefits, hsaOpened: true } };
+      // An old plan found and back in view joins Worth as an account the user can keep updated.
+      if (o.key.startsWith("F7:plan:")) {
+        const id = o.key.slice("F7:plan:".length);
+        const emp = next.forgotten.employers.find((e) => e.id === id);
+        if (emp && !next.accounts.some((a) => a.id === `forgotten-${id}`))
+          next = { ...next, accounts: [...next.accounts, { id: `forgotten-${id}`, name: `${emp.name} 401(k)`, type: "retirement", kind: "401k", balance: o.amount }] };
+      }
       return next;
     });
-    toast(`Captured. ${fmt(o.amount)}${o.cadence === "yearly" ? " a year" : ""} is in your pocket.`);
-    go({ name: "home" });
+    toast(o.key.startsWith("F7:plan:") ? `Found: ${fmt(o.amount)} is back in your Worth.` : o.code === "F7" ? `Claimed: ${fmt(o.amount)} is back in your pocket.` : `Captured. ${fmt(o.amount)}${o.cadence === "yearly" ? " a year" : ""} is in your pocket.`);
+    back();
   };
   const skip = () => {
     update((p) => ({ ...p, found: logFound(p.found, o, "dismissed", today) }));
     toast("Set aside. It won't count toward your total.");
-    go({ name: "home" });
+    back();
   };
   const restore = () => {
     update((p) => ({ ...p, found: p.found.filter((e) => e.key !== o.key) }));
@@ -48,7 +56,7 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
   return (
     <>
       <header className="ow-head">
-        <Back onClick={() => go({ name: "home" })} />
+        <Back onClick={back} />
         <span className="ow-badge">{o.status === "identified" ? o.effort : o.status}</span>
       </header>
 
@@ -99,7 +107,9 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
       <div className="ow-actions">
         {o.status === "identified" && (
           <>
-            <button className="ow-btn block" onClick={done}><Ico name="check" /> I did this</button>
+            <button className="ow-btn block" onClick={done}>
+              <Ico name="check" /> {o.key.startsWith("F7:state:") ? "I've claimed it" : o.key.startsWith("F7:plan:") ? "It's back in view" : "I did this"}
+            </button>
             <button className="ow-btn ghost block" onClick={skip}>Not for me</button>
           </>
         )}

@@ -38,7 +38,7 @@ source. They must never be hard-coded.
 | ★F4 | **Saver's Credit** | 10/20/50% of up to $2,000 of retirement contributions, by income and filing status (IRS figures for the tax year) | income, filing status, contributions | Tax info: general and statutory only (G-9) |
 | F5 | **HSA setup** | Employer HSA contribution not received + contribution × estimated marginal rate (labelled an estimate) | high-deductible plan? employer HSA offer? | Tax info (G-9) |
 | F6 | **Subscriptions** | Cancelled recurring charges, annualized. **Counted only once captured** | linked transactions (opt-in) or a manual list | Safe |
-| F7 | **Unclaimed property** | Amount found in state unclaimed-property databases, counted once claimed | user searches (we link the official state and NAUPA search) | Safe |
+| F7 | **Forgotten money** | Unclaimed property an official state search shows, and balances left in old workplace plans. One-time, counted once; nothing counted before a search shows an amount. Plans: options described, rollover never recommended | user searches on official sites (NAUPA multi-state search and state directory; DOL Retirement Savings Lost and Found); Owed never sees the search | Safe (state); M1 counsel (old plans) |
 | F8 | **Earning power** | Gap between pay and the median for the user's occupation and metro (BLS wage data). **Shown, never added to Money Found**, because it's speculative | occupation, metro, salary | Earnings claims (G-8) |
 | F9 | Owned stuff: resale, renting out a car or spare room | Ranges with platform fees, insurance, wear and taxes shown. **Counted only once captured** | opt-in | Earnings claims (G-8); insurance (G-6) |
 | F10 | Insurance re-shop | Generic "compare quotes" only. Names no carrier | — | Producer licensing (G-6) |

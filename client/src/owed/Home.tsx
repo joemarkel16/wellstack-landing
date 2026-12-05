@@ -93,6 +93,23 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
         </section>
       )}
 
+      {!empty && (() => {
+        const f = profile.forgotten;
+        const started = f.places.length + f.employers.length > 0;
+        const n = mf.searches.length;
+        if (started && n === 0) return null;
+        return (
+          <button className="ow-link-card" onClick={() => go({ name: "forgotten" })}>
+            <span className="ow-cal ow-cal-q" aria-hidden="true">?</span>
+            <span className="grow">
+              <span style={{ fontWeight: 500 }}>{started ? `${n} ${n === 1 ? "search" : "searches"} for forgotten money` : "Look for money in your name"}</span>
+              <small>{started ? "Free, on the official sites. A few minutes each." : "Unclaimed property and old 401(k)s. Free to search, free to claim."}</small>
+            </span>
+            <Ico name="chev" />
+          </button>
+        );
+      })()}
+
       {recap && recap.change !== undefined && (
         <button className="ow-link-card" onClick={() => go({ name: "recap", month: recap.month })}>
           <span className="ow-cal" aria-hidden="true">{monthName(recap.month, true).slice(0, 3)}</span>

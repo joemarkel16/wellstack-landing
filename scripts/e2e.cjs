@@ -92,7 +92,22 @@ async function lockVault(page) {
   log('link stored, token encrypted:', u.links.length === 1 && !linked.includes('sandbox-access-'), '| sealed blobs left after device opened them:', (u.sealed || []).length);
   log('synced balances in plaintext on server?', /Roth IRA|uninvested|2850|620/.test(linked));
   await page.screenshot({ path: out + 'owed-accounts.png', fullPage: true });
-  db = JSON.parse(linked); // the genuine latest state, for the attacks below
+
+  // Forgotten money: record a find and claim it; names and amounts stay inside the vault.
+  await page.getByRole('navigation').getByRole('button', { name: 'Found' }).click();
+  await page.getByRole('button', { name: /Look for money in your name/ }).click();
+  await page.getByLabel('Add a state').selectOption('OH');
+  await page.getByRole('button', { name: 'Add', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Found money' }).click();
+  await page.getByLabel('Total it showed, in dollars').fill('212.40');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: "I've claimed it" }).click();
+  await page.getByText('Claimed $212 from Ohio').waitFor({ timeout: 10000 });
+  await page.waitForTimeout(300);
+  await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
+  const afterForgotten = fs.readFileSync(DB, 'utf8');
+  log('forgotten money in plaintext on server?', /Ohio|212\.4|F7:/.test(afterForgotten));
+  db = JSON.parse(afterForgotten); // the genuine latest state, for the attacks below
 
   await page.getByRole('navigation').getByRole('button', { name: 'Found' }).click();
   await page.waitForTimeout(400);

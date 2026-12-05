@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 107 client + 21 server, passing |
+| Unit and property tests | 114 client + 21 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -115,6 +115,29 @@ The E2E run covers:
   question for interviews.
 - **No paywall or pricing.** The $79 price on the canvas Welcome screen isn't shown. Pricing is
   a Phase 0 test.
+
+## Forgotten money (F7)
+
+Added after your question about more value. Found on Home ("Look for money in your name") and
+under You.
+
+- **Unclaimed property.** Add each state you've lived or worked in. Owed links the official
+  free searches: the NAUPA multi-state search and the state directory. You record what the
+  search showed. A find becomes a move; claiming it captures it, once, as one-time money.
+  States are worth searching again after a year, and Owed prompts for that.
+- **Old workplace plans.** Add past jobs. Owed links the Department of Labor's Retirement
+  Savings Lost and Found and explains the W-2 box 12 check. A confirmed balance becomes a move;
+  "It's back in view" adds the plan to Worth. The options are described (leave it, move it,
+  roll it to an IRA) and a rollover is never recommended, which keeps us out of fiduciary
+  territory.
+- **Honesty.** Nothing is counted before an official search shows an amount. Owed never sees
+  the search itself: links open the official sites, and only what you record goes into the
+  encrypted vault. The e2e checks that state names and amounts never reach the server in
+  plaintext.
+- **Not verified:** this session's network blocks missingmoney.com, unclaimed.org,
+  lostandfound.dol.gov and dol.gov. The three URLs and the $7,000 cash-out limit (SECURE 2.0
+  §304) are from my knowledge, so `reference.ts` marks them secondary, and the app lists them
+  under "About these figures" once you use the feature. Check them before launch.
 
 ## Suggested next steps
 

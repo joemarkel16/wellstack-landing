@@ -81,3 +81,25 @@ export const STANDARD_DEDUCTION_2026: Dated<Record<FilingStatus, number>> = {
 export function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86_400_000);
 }
+
+/**
+ * Where to search for forgotten money (F7). Official, free services only. The app never links
+ * a paid "finder" service: states return unclaimed property free of charge.
+ * Not yet re-checked from this environment (the hosts were unreachable); verify before launch.
+ */
+export const FORGOTTEN_SOURCES: Dated<{
+  multiStateSearch: string;
+  stateDirectory: string;
+  retirementLostAndFound: string;
+  cashOutLimit: number;
+}> = {
+  value: {
+    multiStateSearch: "https://www.missingmoney.com",
+    stateDirectory: "https://unclaimed.org",
+    retirementLostAndFound: "https://lostandfound.dol.gov",
+    cashOutLimit: 7000,
+  },
+  asOf: "2026-12-05",
+  source: "NAUPA (missingmoney.com, unclaimed.org); U.S. Department of Labor Retirement Savings Lost and Found; SECURE 2.0 §304 cash-out limit",
+  retrieved: "secondary",
+};
