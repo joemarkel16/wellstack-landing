@@ -17,8 +17,10 @@ fine; small stumbles are better than sounding read.
 | 0:52 | Changing jobs | Life events are where money slips most. Say you're changing jobs, and your last day is six days before thirty-one hundred dollars of match vests. Owed flags it, along with the four hundred and fifty dollars in your FSA that disappears on your last day, and checks the new job's match before your first paycheck. |
 | 1:14 | When to get a pro | When a person would help more than an app, Owed says so, and points to free help first. |
 | 1:23 | Money calendar | The dates that matter are in one place, including the new job's. |
-| 1:31 | Worth, then Year | You see your net worth over time, and a receipt of what you've actually kept this year. |
+| 1:31 | Worth | You see your net worth over time, from the same encrypted numbers. |
+| 1:38 | Year | And a receipt of what you've actually kept this year. |
 | 1:47 | Home | Owed is paid by no one it mentions. No referral fees, no product placement. Just the money you're owed. |
 
-About 240 words. The figures match the sample numbers in the video: $3,756 a year found, the
+About 245 words. The AI-voiced version of the video uses this script with Kokoro's "Heart" voice
+(an open-source text-to-speech model, run offline). The figures match the sample numbers in the video: $3,756 a year found, the
 match raise from 2% to 5% worth $1,860 a year, $3,100 of unvested match and a $450 FSA.
