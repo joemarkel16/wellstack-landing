@@ -442,6 +442,23 @@ contribution (F1) lowers take-home pay, so it shouldn't be what Owed leads with.
 - **Audit price settled at $29,** refunded on request. The interview script and recruiting
   messages now say the same.
 
+## Questions asked: let the audit decide on AI
+
+Decided: no AI chat feature for now. A general chatbot would send people's numbers to a model
+provider, can be confidently wrong where every move is rule-based and sourced, and moves toward
+personalised advice. Instead, the audit records what people actually ask.
+
+- **New tracker column, `questions_asked`.** Every question a participant asks, tagged
+  `where:` (where do I find this number), `what:` (what should I do about something Owed has no
+  move for), `move:` (about a move) or `other:`. Each participant also has a `Q` row for
+  questions about no move; it is never counted as money.
+- **The scorer tallies them**, per tag, by question and by participant, and lists every
+  `what:` question verbatim. CONCIERGE_AUDIT.md says what each result means: mostly `where:`
+  makes the case for a document reader, mostly `what:` gives a chat feature its scope, mostly
+  `move:` means fix the explanations, few means build neither.
+- **Checked.** 3 new scorer tests (6 in total), including one that the shipped template still
+  parses and scores nothing.
+
 ## Suggested next steps
 
 1. Run the concierge audit and interviews with the sample profile and the real app side by side.

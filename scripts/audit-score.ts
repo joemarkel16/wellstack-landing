@@ -1,7 +1,11 @@
 /**
  * Scores the concierge audit tracker (docs/strategy/concierge-audit-tracker.csv) against the go
- * bars in CONCIERGE_AUDIT.md. Yearly and one-time money are kept apart, as in the app. F8 and
- * PRO rows are never counted.
+ * bars in CONCIERGE_AUDIT.md. Yearly and one-time money are kept apart, as in the app. F8, PRO
+ * and Q rows are never counted.
+ *
+ * Also tallies `questions_asked`: questions separated by ";", each tagged where:, what:, move:
+ * or other: (see CONCIERGE_AUDIT.md). The tally decides between a document reader (mostly
+ * where:) and a chat feature (mostly what:).
  *
  *   npx tsx scripts/audit-score.ts docs/strategy/concierge-audit-tracker.csv
  *
@@ -40,7 +44,7 @@ const num = (s: string | undefined) => {
 };
 const yes = (s: string | undefined) => /^y/i.test(s ?? "");
 const code = (r: Record<string, string>) => (r["opportunity_id"] ?? "").split(/[\s(]/)[0].toUpperCase();
-const counted = (r: Record<string, string>) => !["F8", "PRO", ""].includes(code(r)) && yes(r["applies(Y/N)"]);
+const counted = (r: Record<string, string>) => !["F8", "PRO", "Q", ""].includes(code(r)) && yes(r["applies(Y/N)"]);
 
 export const median = (xs: number[]) => {
   if (!xs.length) return 0;
@@ -59,6 +63,53 @@ export interface Score {
   wouldPay: { yes: number; answered: number };
   byMove: { code: string; participants: number; yearly: number; oneTime: number }[];
   bars: { name: string; value: string; bar: string; met: boolean | null }[];
+  questions: QuestionTally;
+}
+
+export const QUESTION_KINDS = ["where", "what", "move", "other"] as const;
+export type QuestionKind = (typeof QUESTION_KINDS)[number];
+export interface QuestionTally {
+  total: number;
+  /** Per kind: how many questions, and how many participants asked at least one. */
+  byKind: Record<QuestionKind, { questions: number; participants: number }>;
+  /** Questions with no recognised tag, counted as "other" and listed so they can be fixed. */
+  untagged: string[];
+  /** All "what:" questions, verbatim: the scope of any chat feature. */
+  what: string[];
+}
+
+/** Splits a questions_asked cell into tagged questions. Untagged ones count as "other". */
+export function parseQuestions(cell: string): { kind: QuestionKind; text: string; tagged: boolean }[] {
+  return cell
+    .split(";")
+    .map((q) => q.trim())
+    .filter(Boolean)
+    .map((q) => {
+      const m = /^(where|what|move|other)\s*:\s*(.*)$/i.exec(q);
+      return m
+        ? { kind: m[1].toLowerCase() as QuestionKind, text: m[2].trim(), tagged: true }
+        : { kind: "other" as const, text: q, tagged: false };
+    });
+}
+
+export function tallyQuestions(started: [string, Record<string, string>[]][]): QuestionTally {
+  const byKind = Object.fromEntries(QUESTION_KINDS.map((k) => [k, { questions: 0, participants: 0 }])) as QuestionTally["byKind"];
+  const untagged: string[] = [];
+  const what: string[] = [];
+  let total = 0;
+  for (const [id, rs] of started) {
+    const asked = new Set<QuestionKind>();
+    for (const r of rs)
+      for (const q of parseQuestions(r["questions_asked"] ?? "")) {
+        total++;
+        byKind[q.kind].questions++;
+        asked.add(q.kind);
+        if (!q.tagged) untagged.push(`${id}: ${q.text}`);
+        if (q.kind === "what") what.push(`${id}: ${q.text}`);
+      }
+    for (const k of asked) byKind[k].participants++;
+  }
+  return { total, byKind, untagged, what };
 }
 
 export function score(rows: Record<string, string>[]): Score {
@@ -109,6 +160,7 @@ export function score(rows: Record<string, string>[]): Score {
   const payShare = s.participants ? s.wouldPay.yes / s.participants : 0;
   return {
     ...s,
+    questions: tallyQuestions(started),
     bars: [
       { name: "Median identified $/yr", value: usd(s.medianYearly), bar: "≥ $300", met: none ? null : s.medianYearly >= 300 },
       { name: "Share capturing ≥ 1 item in 30 days", value: pct(s.shareCapturing), bar: "≥ 50%", met: none ? null : s.shareCapturing >= 0.5 },
@@ -134,6 +186,14 @@ export function format(s: Score): string {
     "| Move | Participants | Yearly | One-time |",
     "|---|---|---|---|",
     ...s.byMove.map((m) => `| ${m.code} | ${m.participants} | ${usd(m.yearly)} | ${usd(m.oneTime)} |`),
+    "",
+    `Questions asked: ${s.questions.total}`,
+    "",
+    "| Kind | Questions | Participants |",
+    "|---|---|---|",
+    ...QUESTION_KINDS.map((k) => `| ${k} | ${s.questions.byKind[k].questions} | ${s.questions.byKind[k].participants} |`),
+    ...(s.questions.what.length ? ["", "What-to-do questions (the scope of any chat feature):", ...s.questions.what.map((q) => `- ${q}`)] : []),
+    ...(s.questions.untagged.length ? ["", "Untagged (counted as other; tag them):", ...s.questions.untagged.map((q) => `- ${q}`)] : []),
   ].join("\n");
 }
 

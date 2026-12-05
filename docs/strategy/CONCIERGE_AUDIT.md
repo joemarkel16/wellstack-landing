@@ -54,6 +54,20 @@ what Owed shows for each move; if you disagree with Owed, record both and say wh
     counted.
 12. **When to get a pro:** note any signal Owed shows and whether the participant agrees it fits.
 
+**Throughout: write down every question the participant asks**, in their words, in
+`questions_asked`. Put it on the row of the move it's about; anything else goes on the
+participant's `Q` row. Separate questions with `;` and start each with a tag:
+
+| Tag | The participant is asking… | Example |
+|---|---|---|
+| `where:` | where to find a number Owed needs | "where: where does it say my match formula?" |
+| `what:` | what to do about something Owed has no move for | "what: should I pay off my car or invest?" |
+| `move:` | about one of Owed's moves: how, why, is it safe | "move: why only up to 6%?" |
+| `other:` | anything else | "other: who can see this?" |
+
+Write the question down even if you answered it. Don't prompt for questions: the point is
+what people ask unprompted.
+
 End with their top three actions, in their own words. Ask which they'll do this week, and
 mark those in Owed (nothing else) so the follow-up can compare.
 
@@ -79,6 +93,19 @@ computes the measures below and the share by move; F8 rows are never counted.
 | Median **captured** $/yr | report it; this sets the honest marketing number |
 | Would pay $79/yr (yes) | ≥ 30% of participants |
 | Which opportunity carries the total | decides the order of PRODUCT_SPEC Phase 1 |
+| Questions by tag | decides whether any AI feature is built, and which (below) |
+
+**Questions decide the AI question.** The scorer counts questions and participants per tag and
+lists every `what:` question verbatim.
+
+- Mostly `where:`: people get stuck finding their own numbers. The case is for a document
+  reader that fills in fields from a benefits summary or pay stub, each confirmed by the person,
+  with Owed's rules still deciding what's owed.
+- Mostly `what:`: people want help beyond Owed's moves. The `what:` list is the real scope of
+  any chat feature. Take it to counsel before building, because open-ended answers move toward
+  personalised advice, and it has to fit the encryption promise.
+- Mostly `move:`: the explanations aren't doing their job. Fix the copy first.
+- Few questions at all: build neither.
 
 If the median is under $300: stop and reconsider the target user (D2) or the whole proposition
 before writing code.
