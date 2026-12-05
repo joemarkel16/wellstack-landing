@@ -89,7 +89,8 @@
 .ow-dark .btn.ghost.light, .ow-dark .link-btn.light { color: var(--ink); }
 .ow-dark .link-btn { color: var(--brand); }
 .ow-dark .field-input { height: 52px; border-radius: 14px; }
-.ow-dark .logo { color: var(--ink); }
+.ow-dark .logo, .ow-dark .logo.light { color: var(--ink); }
+.ow-dark .auth-aside > .link-btn { align-self: flex-start; }
 .ow-dark .recovery-panel { background: var(--surface); }
 .ow-dark .recovery-key code { background: rgba(10, 18, 16, 0.08); }
 .ow-dark input[type="checkbox"] { accent-color: var(--brand); }
