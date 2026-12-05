@@ -51,6 +51,49 @@
   .ow-frame { border-inline: 1px solid var(--line); padding-top: 44px; }
 }
 
+/* ---------- welcome ---------- */
+.ow-welcome { justify-content: space-between; padding-bottom: 40px; gap: 32px; overflow-x: clip; }
+.ow-wordmark { font-size: 30px; letter-spacing: -0.01em; }
+.ow-slips { display: flex; flex-direction: column; gap: 0; padding: 8px 0; }
+.ow-slip {
+  width: 78%; padding: 14px 16px 16px; border-radius: 18px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); margin-top: -6px; display: flex; flex-direction: column; gap: 4px;
+}
+.ow-slip:first-child { margin-top: 0; }
+.ow-slip:nth-child(2) { background: var(--accent); margin-left: auto; }
+.ow-slip .top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: #3f4a45; }
+.ow-slip .amt { font-size: 44px; line-height: 1; }
+.ow-slip .note { font-size: 13px; color: #3f4a45; }
+@media (prefers-reduced-motion: no-preference) {
+  .ow-slip { animation: ow-deal 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes ow-deal { from { opacity: 0; translate: 0 40px; } }
+}
+
+/* ---------- legacy auth screens, re-themed dark by remapping their variables ---------- */
+.ow-dark {
+  --ink: #efede4; --ink-2: #c9cfcb; --muted: #9ba8a2; --paper: #0a1210; --surface: #13201c; --surface-2: #1b2a25;
+  --line: rgba(239, 237, 228, 0.08); --line-strong: rgba(239, 237, 228, 0.2);
+  --brand: #9fe8c4; --brand-2: #bff1d8; --brand-ink: #0a1210; --mint: #9fe8c4; --mint-soft: rgba(159, 232, 196, 0.18);
+  --good: #9fe8c4; --good-soft: rgba(159, 232, 196, 0.1); --warn: #f2c48d; --warn-soft: rgba(242, 196, 141, 0.12);
+  --bad: #f29a8d; --bad-soft: rgba(242, 154, 141, 0.12); --info: #a9c8ff; --info-soft: rgba(169, 200, 255, 0.1);
+  --serif: "Instrument Serif", Georgia, serif; --sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, monospace; --shadow: none;
+  min-height: 100dvh; background: radial-gradient(120% 60% at 100% 0%, rgba(159, 232, 196, 0.07), transparent 60%), var(--paper);
+  color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased;
+}
+.ow-dark h1, .ow-dark h2 { font-family: var(--serif); font-weight: 400; }
+.ow-dark .auth-aside { background: var(--surface); color: var(--ink); border-right: 1px solid var(--line); }
+.ow-dark .auth-aside .check-list svg, .ow-dark .check-list.light svg { color: var(--brand); }
+.ow-dark .btn { border-radius: 26px; }
+.ow-dark .btn.lg { height: 52px; font-size: 16px; }
+.ow-dark .btn.ghost.light, .ow-dark .link-btn.light { color: var(--ink); }
+.ow-dark .link-btn { color: var(--brand); }
+.ow-dark .field-input { height: 52px; border-radius: 14px; }
+.ow-dark .logo { color: var(--ink); }
+.ow-dark .recovery-panel { background: var(--surface); }
+.ow-dark .recovery-key code { background: rgba(10, 18, 16, 0.08); }
+.ow-dark input[type="checkbox"] { accent-color: var(--brand); }
+
 /* ---------- header ---------- */
 .ow-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ow-head .hello { display: flex; flex-direction: column; gap: 2px; }
@@ -232,7 +275,14 @@ button.ow-card:hover, .ow-row:hover { border-color: var(--line-2); }
 .ow-notice { padding: 12px 14px; border-radius: 14px; font-size: 14px; background: rgba(242, 196, 141, 0.1); color: var(--warn); }
 
 /* Legacy planners rendered inside Owed get a light card so their own styles still read. */
-.ow-legacy { background: #f7f6f1; color: #1a1f1d; border-radius: 22px; padding: 18px; }
+.ow .ow-legacy {
+  /* Both stylesheets name these variables; inside a legacy panel the legacy values must win. */
+  --ink: #10201e; --ink-2: #364744; --muted: #5f6c69; --paper: #f6f4ee; --line: #e3e0d6; --warn: #9a5b00;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  background: var(--paper); color: var(--ink); font-family: var(--sans); border-radius: 22px; padding: 18px;
+}
 
 @media print {
   .ow-nav, .ow-head, .ow-actions, .ow-noprint { display: none !important; }

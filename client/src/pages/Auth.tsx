@@ -55,7 +55,7 @@ export function EmergencyKitPanel({
 }) {
   const [confirmed, setConfirmed] = useState(false);
   const text = [
-    "WellStack Emergency Kit",
+    "Owed Emergency Kit",
     "",
     `Username:     ${kit.username}`,
     ...(kit.secretKey ? [`Secret Key:   ${kit.secretKey}`] : []),
@@ -63,12 +63,12 @@ export function EmergencyKitPanel({
     "",
     "Secret Key: needed with your password to sign in on a new device.",
     "Recovery key: the only way back in if you forget your password or lose your Secret Key.",
-    "WellStack cannot see or reset either one. Keep this offline.",
+    "Owed cannot see or reset either one. Keep this offline.",
     "",
   ].join("\n");
   const download = () => {
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: "wellstack-emergency-kit.txt" });
+    const a = Object.assign(document.createElement("a"), { href: url, download: "owed-emergency-kit.txt" });
     a.click();
     URL.revokeObjectURL(url);
   };

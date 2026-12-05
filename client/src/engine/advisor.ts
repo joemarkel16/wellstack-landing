@@ -353,7 +353,7 @@ export function advise(p: Profile): Advice {
       id: "add-income",
       priority: "high",
       title: "Add your income to get a plan",
-      detail: "WellStack needs your monthly take-home pay to size every recommendation.",
+      detail: "Owed needs your monthly take-home pay to size every recommendation.",
       action: "Open Profile and enter your monthly net income and expenses.",
     });
   } else if (cf.surplus < 0) {

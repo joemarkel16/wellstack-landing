@@ -170,7 +170,7 @@ function DataPortability({ profile, replaceProfile }: { profile: Profile; replac
   const importJson = (file: File) =>
     run(async () => {
       const data = JSON.parse(await file.text()) as Partial<Profile>;
-      if (data.schema !== 1 || typeof data.income !== "object" || !Array.isArray(data.expenses)) throw new Error("That file isn't a WellStack export.");
+      if (data.schema !== 1 || typeof data.income !== "object" || !Array.isArray(data.expenses)) throw new Error("That file isn't an Owed export.");
       const base = emptyProfile();
       replaceProfile({ ...base, ...data, settings: { ...base.settings, ...data.settings } } as Profile);
       return "Imported. Your vault has been re-encrypted with the imported data.";

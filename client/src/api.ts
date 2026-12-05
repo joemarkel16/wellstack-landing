@@ -32,7 +32,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
       cache: "no-store",
     });
   } catch {
-    throw new ApiError(0, "NETWORK", "Can't reach WellStack. Check your connection.");
+    throw new ApiError(0, "NETWORK", "Can't reach Owed. Check your connection.");
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));

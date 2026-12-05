@@ -51,7 +51,7 @@ async function lockVault(page) {
 
   // Register on device 1
   await page.goto('http://localhost:8787/');
-  await page.getByRole('button', { name: 'Create your vault' }).click();
+  await page.getByRole('button', { name: 'Find my money' }).click();
   await page.getByLabel('Username').fill('demo');
   await page.getByLabel('New password').fill(PW);
   await page.getByLabel('Confirm password').fill(PW);
@@ -114,7 +114,7 @@ async function lockVault(page) {
   const dev2 = await browser.newContext({ viewport: { width: 1360, height: 900 } });
   const p2 = await dev2.newPage();
   await p2.goto('http://localhost:8787/');
-  await p2.getByRole('button', { name: 'Sign in' }).click();
+  await p2.getByRole('button', { name: 'I already have an account' }).click();
   await p2.getByLabel('Username').fill('demo');
   log('Secret Key field shown on new device?', await p2.getByRole('textbox', { name: /^Secret Key/ }).count() > 0);
   await p2.screenshot({ path: out + 'v2-new-device.png' });
@@ -154,7 +154,7 @@ async function lockVault(page) {
   const dev3 = await browser.newContext({ viewport: { width: 1360, height: 900 } });
   const p3 = await dev3.newPage();
   await p3.goto('http://localhost:8787/');
-  await p3.getByRole('button', { name: 'Sign in' }).click();
+  await p3.getByRole('button', { name: 'I already have an account' }).click();
   await p3.getByRole('button', { name: 'Forgot password?' }).click();
   await p3.getByLabel('Username').fill('demo');
   await p3.getByLabel('Recovery key').fill(recoveryKey.toLowerCase());

@@ -93,7 +93,7 @@ export function RetirementPlanner() {
             value={r.stockPct}
             max={100}
             onChange={(stockPct) => set({ stockPct })}
-            hint="Enter what you hold today; the rest is treated as Treasury bonds. WellStack doesn't recommend an allocation."
+            hint="Enter what you hold today; the rest is treated as Treasury bonds. Owed doesn't recommend an allocation."
           />
           <NumberField label="Plan for money to last to age" value={r.planToAge} min={60} max={110} onChange={(planToAge) => set({ planToAge })} />
         </div>

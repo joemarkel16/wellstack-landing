@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { OwedApp } from "./owed/OwedApp";
 import { AuthPage, EmergencyKitPanel, type AuthMode } from "./pages/Auth";
-import { Landing } from "./pages/Landing";
+import { Welcome } from "./owed/Welcome";
+import "./owed/owed.css";
 import { useSession, type EmergencyKit } from "./state/session";
 
 export function App() {
@@ -22,17 +23,21 @@ export function App() {
 
   if (pendingKit && session) {
     return (
-      <div className="center-screen">
+      <div className="center-screen ow-dark">
         <EmergencyKitPanel kit={pendingKit} onDone={() => setPendingKit(null)} />
       </div>
     );
   }
   if (session) return <OwedApp />;
   if (screen === "auth") {
-    return <AuthPage mode={mode} setMode={setMode} onBack={() => setScreen("landing")} onRecoveryKey={setPendingKit} />;
+    return (
+      <div className="ow-dark">
+        <AuthPage mode={mode} setMode={setMode} onBack={() => setScreen("landing")} onRecoveryKey={setPendingKit} />
+      </div>
+    );
   }
   return (
-    <Landing
+    <Welcome
       onStart={() => {
         setMode("register");
         setScreen("auth");
