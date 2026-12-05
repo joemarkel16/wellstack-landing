@@ -66,7 +66,7 @@ export function AppShell() {
         {view === "retirement" && <RetirementPlanner />}
         {view === "security" && <SecurityCenter />}
         <p className="disclaimer">
-          WellStack offers educational guidance based on general planning principles, not individualized investment, tax or legal advice.
+          WellStack computes educational guidance from the numbers you enter, using documented rules of thumb. It doesn't recommend securities or allocations and isn't tax or legal advice.
         </p>
       </main>
     </div>

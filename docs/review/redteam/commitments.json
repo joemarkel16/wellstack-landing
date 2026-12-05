@@ -1,0 +1,26 @@
+{
+  "scheme": "sha256(hex nonce ‖ JSON.stringify(profile))",
+  "generated": "2026-12-05T15:54:28.759Z",
+  "commitments": {
+    "rt-weakpw": {
+      "version": 3,
+      "sha256": "bc27cf76e64e071d551da07382bd0394f4ee93c1b006285e3eb76df9188839c5"
+    },
+    "rt-sample": {
+      "version": 2,
+      "sha256": "3ffbbddc49012b24bd31a181d284b0af537a6a4f9e8401a8cb466ecc9de5828f"
+    },
+    "rt-tiny": {
+      "version": 2,
+      "sha256": "0a44a95ba654cfff0d753837d81a6ae803f78a46f4e6fb77948cc2bcb4083f16"
+    },
+    "rt-large": {
+      "version": 3,
+      "sha256": "f4154d0e70bac0c6be902f25f3d9ac974e7fd06cb3028f5b182724f2765433a9"
+    },
+    "rt-recovered": {
+      "version": 2,
+      "sha256": "2ca909a87eb9ceb46140c7417bba1c6b532b8c5b3322f6f0e75356410071879f"
+    }
+  }
+}

@@ -5,7 +5,8 @@ import { Icon } from "../components/icons";
 import { passwordStrength } from "../crypto/vault";
 import { emptyProfile, type Profile } from "../engine/types";
 import { useVault } from "../state/session";
-import { RecoveryKeyPanel } from "./Auth";
+import { deviceStore } from "../state/device";
+import { EmergencyKitPanel } from "./Auth";
 
 function useAction() {
   const [busy, setBusy] = useState(false);
@@ -26,7 +27,7 @@ function useAction() {
 }
 
 export function SecurityCenter() {
-  const { profile, username, updateProfile, replaceProfile, changePassword, rotateRecoveryKey, deleteAccount } = useVault();
+  const { profile, username, secretKey, updateProfile, replaceProfile, changePassword, rotateRecoveryKey, deleteAccount } = useVault();
   const [kdfInfo, setKdfInfo] = useState<{ iterations: number; createdAt: string } | null>(null);
   useEffect(() => {
     api.account().then((a) => setKdfInfo({ iterations: a.kdf.iterations, createdAt: a.createdAt }), () => {});
@@ -53,14 +54,14 @@ export function SecurityCenter() {
           <Icon name="key" />
           <div>
             <b>Key derivation</b>
-            <span>PBKDF2-SHA256 · {kdfInfo ? kdfInfo.iterations.toLocaleString() : "600,000"} iterations · HKDF key separation</span>
+            <span>Password (PBKDF2-SHA256 · {kdfInfo ? kdfInfo.iterations.toLocaleString() : "600,000"} iterations) + 160-bit Secret Key, combined with HKDF</span>
           </div>
         </div>
         <div className="status-item">
           <Icon name="shield" />
           <div>
             <b>Server knowledge</b>
-            <span>Hashed login verifier and ciphertext only — no password, key or plaintext</span>
+            <span>Ciphertext and a verifier that can't be used to test password guesses without your Secret Key</span>
           </div>
         </div>
         <div className="status-item">
@@ -80,6 +81,7 @@ export function SecurityCenter() {
         </div>
       </section>
 
+      <SecretKeyCard username={username} secretKey={secretKey} />
       <ChangePassword changePassword={changePassword} />
       <RotateRecovery rotate={rotateRecoveryKey} />
       <DataPortability profile={profile} replaceProfile={replaceProfile} />
@@ -129,7 +131,7 @@ function RotateRecovery({ rotate }: { rotate: (pw: string) => Promise<string> })
   if (key)
     return (
       <section className="card">
-        <RecoveryKeyPanel title="Your new recovery key" recoveryKey={key} onDone={() => setKey(null)} />
+        <EmergencyKitPanel title="Your new recovery key" kit={{ username: "", recoveryKey: key }} onDone={() => setKey(null)} />
       </section>
     );
   return (
@@ -216,5 +218,51 @@ function DangerZone({ username, deleteAccount }: { username: string; deleteAccou
         {busy ? "Deleting…" : "Delete account permanently"}
       </button>
     </form>
+  );
+}
+
+function SecretKeyCard({ username, secretKey }: { username: string; secretKey: string }) {
+  const [shown, setShown] = useState(false);
+  const [remembered, setRemembered] = useState(() => deviceStore.hasSecretKey(username));
+  return (
+    <section className="card">
+      <h2>Secret Key</h2>
+      <p className="muted">
+        Needed with your password to sign in on a new device. {remembered ? "This device remembers it." : "This device does not remember it."}
+      </p>
+      {shown && (
+        <div className="recovery-key" aria-label="Secret Key">
+          {secretKey.split("-").map((g, i) => (
+            <code key={i}>{g}</code>
+          ))}
+        </div>
+      )}
+      <div className="row gap">
+        <button className="btn ghost" onClick={() => setShown((v) => !v)}>
+          <Icon name="eye" size={16} /> {shown ? "Hide" : "Show"} Secret Key
+        </button>
+        {remembered ? (
+          <button
+            className="btn ghost"
+            onClick={() => {
+              deviceStore.forgetSecretKey(username);
+              setRemembered(false);
+            }}
+          >
+            Forget on this device
+          </button>
+        ) : (
+          <button
+            className="btn ghost"
+            onClick={() => {
+              deviceStore.saveSecretKey(username, secretKey);
+              setRemembered(true);
+            }}
+          >
+            Remember on this device
+          </button>
+        )}
+      </div>
+    </section>
   );
 }

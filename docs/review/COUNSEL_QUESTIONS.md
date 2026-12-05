@@ -1,0 +1,78 @@
+# Questions for counsel
+
+Context: [REGULATORY_MEMO.md](../REGULATORY_MEMO.md) (facts, sources, every output phrase classified in
+[copy-inventory.csv](copy-inventory.csv)). Each question says what we'd do with the answer.
+The 11 phrases marked **COUNSEL** in the inventory map to M1–M8 in the memo.
+
+## Securities law
+
+**C1. Investment-adviser status.** On the facts in memo §2, is WellStack "advising others … as
+to the advisability of investing in, purchasing, or selling securities" under Advisers Act
+§202(a)(11)? Answer both cases:
+- (a) today: free, with no revenue
+- (b) with a paid subscription and no other changes
+
+*Use:* decides whether we register, restructure or stay as is. Under IA-1092 §II.A.3, (b)
+probably satisfies the compensation element.
+
+**C2. Specific outputs (memo M1–M3).** For each output, does it fall within IA-1092's exclusion
+for "a general recommendation to allocate assets in securities, life insurance, and tangible
+assets," or does it cross into "specific investment advice"?
+- M1: the match contribution-rate suggestion
+- M2: the dollar savings target from the simulation
+- M3: odds that change with the user-entered stock share
+
+*Use:* we can reword or remove individual outputs without dropping the product.
+
+**C3. Publisher exclusion.** Every output is personalized to the user's inputs. Is the
+§202(a)(11)(D) "bona fide publication" exclusion (*Lowe v. SEC*, 1985) unavailable for that
+reason? Does local-only computation, with no operator involvement per user, change the answer?
+
+**C4. State law.**
+- Do any state financial-planner, investment-adviser or "financial plan" title statutes reach
+  M4's "builds you a prioritized financial plan"?
+- Do state credit-counseling or debt-management statutes reach the debt payoff planner (M6)?
+  It recommends an order and amounts, but takes no money and contacts no creditors.
+
+**C5. Disclaimers (M8).**
+- Are "WellStack provides educational financial guidance and is not a registered investment
+  adviser" and the rewritten in-app footer accurate and sufficient?
+- Where must they appear? Today they are in the footer, the landing page and the retirement
+  page.
+- If we are found to be an adviser, would IM Guidance 2017-02's disclosure items (memo §5)
+  need to be shown in the app rather than in documentation?
+
+## FTC Safeguards Rule and FTC Act §5
+
+**C6. Is the Secret Key a second factor?** Under 16 CFR 314.2(k), MFA means two of knowledge,
+possession and inherence. Does password + Secret Key qualify when:
+- the SK is 160 random bits stored on the user's device,
+- it can also be typed from a printed kit, and
+- the server can't verify the two separately?
+
+If not, would a Qualified Individual's written approval of it as "reasonably equivalent or more
+secure" (§314.4(c)(5)) be defensible? *Use:* decides whether WebAuthn is a legal requirement or
+a security improvement.
+
+**C7. Financial-institution status.** Do we fall under §314.2(h) (see examples (xii)
+"investment advisory company" and "credit counseling service") even if C1's answer is "not an
+adviser"? *Use:* sets the scope of the written program, Qualified Individual and risk assessment.
+
+**C8. Notification events.**
+- Is a theft of ciphertext plus metadata only (THREAT_MODEL T1) a "notification event" under
+  §314.2(m)?
+- Is the metadata (usernames, timestamps) "customer information" that must be encrypted at
+  rest under §314.4(c)(3)?
+- Is serving malicious code that captures keys (T2) a notification event at the moment the key
+  "was accessed"?
+
+**C9. Retention and supervision without visibility.**
+- The operator cannot see users' inputs or outputs. Can we meet record-keeping or supervision
+  obligations that might apply under C1?
+- Is not being able to retain the advice actually given a problem in itself?
+
+**C10. Security claims (FTC Act §5).**
+- Please review the rewritten claims (memo §3.1): "End-to-end encrypted", "our servers hold
+  them only as ciphertext", "No password. No keys. No readable financial data."
+- Is publishing THREAT_MODEL T2, the operator-can-serve-malicious-code caveat, enough to
+  qualify them?

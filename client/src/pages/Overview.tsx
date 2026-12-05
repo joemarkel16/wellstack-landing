@@ -74,10 +74,10 @@ export function Overview({ advice, go }: { advice: Advice; go: (v: View) => void
               sub={`Target ${ef.targetMonths} months · ${money(ef.target)}`}
             />
             <Stat
-              label="Retirement readiness"
-              value={rp.targetNestEgg > 0 ? percent(Math.min(rp.projectedNestEgg / rp.targetNestEgg, 9.99)) : "—"}
-              meter={rp.targetNestEgg ? rp.projectedNestEgg / rp.targetNestEgg : 0}
-              sub={`of target by age ${profile.about.retirementAge}`}
+              label="Retirement odds"
+              value={profile.retirement.desiredAnnualSpend > 0 ? percent(rp.sim.successProbability) : "—"}
+              meter={profile.retirement.desiredAnnualSpend > 0 ? rp.sim.successProbability : 0}
+              sub={`money lasts to ${profile.retirement.planToAge} in simulated markets`}
             />
             <Stat
               label="Debt-free in"
@@ -89,7 +89,7 @@ export function Overview({ advice, go }: { advice: Advice; go: (v: View) => void
           <section className="card">
             <div className="card-head">
               <h2>Your next steps</h2>
-              <span className="muted">In priority order, sized to your budget</span>
+              <span className="muted">In priority order · amounts are what your {money(Math.max(0, cf.surplus))}/mo surplus covers</span>
             </div>
             <ol className="recs">
               {advice.recommendations.map((r) => (
@@ -104,7 +104,12 @@ export function Overview({ advice, go }: { advice: Advice; go: (v: View) => void
                       <Icon name="check" size={14} /> {r.action}
                     </p>
                   </div>
-                  {r.monthly !== undefined && r.monthly > 0 && <span className="rec-amount">{money(r.monthly)}/mo</span>}
+                  {(r.monthly ?? 0) > 0.5 || r.needed ? (
+                    <span className="rec-amount">
+                      {(r.monthly ?? 0) > 0.5 ? `${money(r.monthly!)}/mo` : "$0/mo"}
+                      {r.needed && <small>of {money(r.needed)} needed</small>}
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ol>

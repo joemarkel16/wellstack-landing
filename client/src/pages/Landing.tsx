@@ -39,14 +39,13 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
             <Icon name="lock" size={14} /> End-to-end encrypted financial planning
           </p>
           <h1>
-            Advice on your money.
+            Plan your money.
             <br />
             <em>Readable only by you.</em>
           </h1>
           <p className="lede">
             WellStack builds you a prioritized financial plan — emergency fund, debt payoff, employer match, retirement — and it does
-            it on your device. Your numbers are encrypted before they leave your browser. Our servers store ciphertext and nothing
-            else.
+            it on your device. Your numbers are encrypted before they leave your browser, and our servers hold them only as ciphertext.
           </p>
           <div className="hero-cta">
             <button className="btn primary lg" onClick={onStart}>
@@ -58,8 +57,8 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
           </div>
           <ul className="trust-row">
             <li>AES-256-GCM</li>
-            <li>PBKDF2 · 600k rounds</li>
-            <li>Zero-knowledge server</li>
+            <li>Password + Secret Key</li>
+            <li>End-to-end encrypted</li>
             <li>No bank logins required</li>
           </ul>
         </div>
@@ -86,7 +85,7 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
             <div className="pane-advice">
               <Icon name="flag" size={16} />
               <span>
-                <b>Next step:</b> raise your 401(k) contribution from 3% to 5%.
+                <b>Example step:</b> contributing 5% instead of 3% would capture the full match.
               </span>
             </div>
           </div>
@@ -103,7 +102,7 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
               <CipherLine len={38} />
               <CipherLine len={24} />
             </div>
-            <p className="pane-note">No password. No key. No plaintext.</p>
+            <p className="pane-note">No password. No keys. No readable financial data.</p>
           </div>
         </div>
       </section>
@@ -113,10 +112,10 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
         <ol className="steps">
           <li>
             <span className="step-num">1</span>
-            <h3>Your password becomes your key</h3>
+            <h3>Two secrets become your key</h3>
             <p>
-              Your browser stretches your password with 600,000 rounds of PBKDF2 to derive an encryption key. The password and key
-              never leave your device.
+              Your browser combines your password (stretched with 600,000 rounds of PBKDF2) with a random Secret Key that stays on
+              your devices. Neither ever reaches our server, so a stolen copy of our database can't be used to guess your password.
             </p>
           </li>
           <li>
@@ -124,7 +123,7 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
             <h3>Your plan is computed locally</h3>
             <p>
               Enter income, spending, accounts, debts and goals. WellStack's planning engine runs in your browser, so there's no
-              server that needs to see your numbers to advise you.
+              server that needs to see your numbers to build your plan.
             </p>
           </li>
           <li>
@@ -140,15 +139,15 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
 
       <section id="features" className="section">
         <h2>A plan, not a dashboard</h2>
-        <p className="section-lede">WellStack tells you what to do next, in order, with dollar amounts — then shows you the math.</p>
+        <p className="section-lede">WellStack suggests next steps, in order, with dollar amounts — and shows you the math and its sources.</p>
         <div className="feature-grid">
           {[
             ["trend", "Financial health score", "Five pillars — cash flow, cushion, debt, retirement and match — rolled into one number you can move."],
             ["flag", "Prioritized next steps", "A clear order of operations sized to your actual surplus, so every dollar has a job."],
             ["card", "Debt payoff planner", "Compare avalanche and snowball month by month and see the interest each one saves."],
             ["shield", "Emergency fund target", "A cushion sized to your essentials, income stability and dependents."],
-            ["key", "Employer match check", "Spot free money you're leaving on the table, in dollars per year."],
-            ["home", "Retirement projection", "Inflation-adjusted projections against a 4%-rule target, with the monthly gap to close."],
+            ["key", "Employer match check", "See how much employer match you may be leaving unclaimed, in dollars per year."],
+            ["home", "Retirement odds", "How often your savings would have lasted across 1928–2025 US market history, and what raises the odds."],
           ].map(([icon, title, body]) => (
             <article key={title} className="feature">
               <span className="feature-icon">
@@ -165,14 +164,15 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
         <div>
           <h2>Security you can check</h2>
           <p className="section-lede">
-            Zero-knowledge isn't a slogan here — it's the architecture. Here's exactly what happens to your data.
+            Here's exactly what happens to your data — and, in the threat model we publish, what we can still see.
           </p>
           <ul className="check-list">
             <li>
               <Icon name="check" /> Keys are derived in your browser and held in memory as non-extractable WebCrypto keys.
             </li>
             <li>
-              <Icon name="check" /> The server only receives a one-way verifier, which it hashes again with scrypt.
+              <Icon name="check" /> The server only receives a one-way verifier, which it hashes again with scrypt. Without your
+              Secret Key, that verifier can't be used to test password guesses.
             </li>
             <li>
               <Icon name="check" /> Authentication and encryption keys come from independent HKDF branches.
@@ -189,8 +189,8 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
           </ul>
         </div>
         <div className="key-tree" aria-label="Key hierarchy">
-          <div className="kt-node kt-root">Your password</div>
-          <div className="kt-edge">PBKDF2-SHA256 · 600k · per-user salt</div>
+          <div className="kt-node kt-root">Your password + Secret Key</div>
+          <div className="kt-edge">PBKDF2-SHA256 · 600k, then HKDF with the Secret Key</div>
           <div className="kt-node">Root key (memory only)</div>
           <div className="kt-split">
             <div>
@@ -215,15 +215,16 @@ export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
           <div>
             <h3>We can't reset your password</h3>
             <p>
-              Because we never hold your key, a forgotten password can only be recovered with the recovery key you save at sign-up.
-              Without both, your data is unrecoverable — by design.
+              Because we never hold your keys, a forgotten password or lost Secret Key can only be recovered with the recovery key in
+              the Emergency Kit you save at sign-up. Without it, your data is unrecoverable — by design.
             </p>
           </div>
           <div>
             <h3>Guidance, not a fiduciary</h3>
             <p>
-              WellStack gives educational, rules-based guidance using widely accepted planning principles. For tax, legal or
-              investment-selection decisions, talk to a licensed professional.
+              WellStack gives educational, rules-based guidance. Every rule's source — or the fact that it's a judgment call — is
+              documented. It doesn't recommend investments or allocations. For tax, legal or investment decisions, talk to a licensed
+              professional.
             </p>
           </div>
         </div>

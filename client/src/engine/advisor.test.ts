@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advise, cashFlow, emergencyFund, futureValue, goalPlans, planDebtPayoff, requiredMonthly, retirementProjection } from "./advisor";
+import { advise, cashFlow, emergencyFund, futureValue, goalPlans, planDebtPayoff, requiredMonthly, retirementOutlook } from "./advisor";
 import { emptyProfile, sampleProfile, type Profile } from "./types";
 
 const profile = (patch: Partial<Profile> = {}): Profile => ({ ...emptyProfile(), ...patch });
@@ -76,9 +76,10 @@ describe("retirement math", () => {
     const p = sampleProfile();
     p.retirement.contributionPct = 3;
     p.retirement.employerMatchPct = 5;
-    const rp = retirementProjection(p);
+    const rp = retirementOutlook(p, 200);
     expect(rp.employerMonthly).toBeCloseTo((88000 * 0.03) / 12);
-    expect(rp.targetNestEgg).toBe((60000 - 22000) / 0.04);
+    expect(rp.annualWithdrawal).toBe(60000 - 22000);
+    expect(rp.ruleOfThumbNestEgg).toBe((60000 - 22000) / 0.04);
   });
 });
 
@@ -123,5 +124,57 @@ describe("advise", () => {
     const a = advise(emptyProfile());
     expect(a.recommendations[0].id).toBe("add-income");
     expect(a.score).toBe(0);
+  });
+});
+
+// Regressions found by the blinded persona set (docs/review/cfp-cases, cases
+// C03, C12, C16). Each pinned the engine saying something a planner would mark wrong.
+describe("persona-case regressions", () => {
+  const base = (patch: Partial<Profile>): Profile => {
+    const p = profile({
+      about: { age: 38, retirementAge: 65, dependents: 0, incomeStability: "stable" },
+      income: { monthlyNet: 4200, grossAnnual: 70000 },
+      expenses: [{ id: "n", name: "Needs", monthly: 2700, kind: "need" }, { id: "w", name: "Wants", monthly: 600, kind: "want" }],
+      ...patch,
+    });
+    p.retirement = { ...p.retirement, desiredAnnualSpend: 50000, guaranteedIncome: 21000, contributionPct: 4, employerMatchPct: 4 };
+    return p;
+  };
+
+  it("doesn't call a debt unpayable when the full surplus can clear it (C03)", () => {
+    const p = base({
+      accounts: [{ id: "c", name: "Cash", type: "cash", balance: 1500 }],
+      debts: [{ id: "d", name: "Card", balance: 18000, apr: 29.9, minPayment: 300 }],
+    });
+    const rec = advise(p).recommendations.find((r) => r.id === "high-interest-debt")!;
+    expect(rec.action).not.toMatch(/hardship/);
+    expect(rec.action).toMatch(/balance is growing/);
+  });
+
+  it("still says unpayable when even the whole surplus can't cover interest", () => {
+    const p = base({ debts: [{ id: "d", name: "Card", balance: 200000, apr: 29.9, minPayment: 300 }] });
+    const rec = advise(p).recommendations.find((r) => r.id === "high-interest-debt")!;
+    expect(rec.action).toMatch(/hardship/);
+  });
+
+  it("doesn't print a savings target larger than take-home pay (C12)", () => {
+    const p = base({ about: { age: 63, retirementAge: 65, dependents: 0, incomeStability: "stable" } });
+    p.retirement.desiredAnnualSpend = 90000;
+    const rec = advise(p).recommendations.find((r) => r.id === "retirement")!;
+    expect(rec.title).toMatch(/isn't reachable by saving alone/);
+    expect(rec.monthly ?? 0).toBe(0);
+  });
+
+  it("gives a retiree a retirement assessment, without telling them to contribute (C16)", () => {
+    const p = base({
+      about: { age: 67, retirementAge: 67, dependents: 0, incomeStability: "stable" },
+      accounts: [{ id: "r", name: "IRA", type: "retirement", balance: 700000 }],
+    });
+    p.retirement.desiredAnnualSpend = 52000;
+    p.retirement.guaranteedIncome = 28000;
+    const rec = advise(p).recommendations.find((r) => r.id === "retirement")!;
+    expect(rec).toBeDefined();
+    expect(rec.action).not.toMatch(/contribut/i);
+    expect(rec.detail).not.toMatch(/gross pay/);
   });
 });

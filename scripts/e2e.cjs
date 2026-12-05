@@ -1,0 +1,166 @@
+/**
+ * End-to-end check of protocol v2 in a real browser (Playwright + Chromium).
+ *   npm run build && node scripts/e2e.cjs
+ * Covers: no plaintext on the server, Secret Key on new devices, wrong-SK
+ * rejection, rollback and relabel detection, recovery rotating SK and RK.
+ * Writes screenshots and the final database to $E2E_OUT (default: a temp dir).
+ */
+const { chromium } = require('playwright');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execSync, spawn } = require('child_process');
+const ROOT = path.resolve(__dirname, '..');
+const S = (process.env.E2E_OUT || fs.mkdtempSync(path.join(os.tmpdir(), 'wellstack-e2e-'))) + '/';
+fs.mkdirSync(S + 'shots', { recursive: true });
+const DB = S + 'db.json';
+const out = S + 'shots/';
+const PW = 'Tangerine-Kettle-49-Orbit';
+let server;
+const start = () => new Promise((res) => {
+  server = spawn('node', ['server/dist/index.js'], { cwd: ROOT, env: { ...process.env, PORT: '8787', DATA_FILE: DB, NODE_ENV: 'production', DECOY_SECRET: 'c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0MTI=' } });
+  server.stdout.on('data', (d) => d.toString().includes('listening') && res());
+});
+const stop = () => new Promise((res) => { server.on('exit', res); server.kill(); });
+const log = (...a) => console.log('•', ...a);
+
+async function unlock(page, user, pw, sk) {
+  await page.getByLabel('Username').fill(user);
+  await page.getByLabel('Password').fill(pw);
+  if (sk !== undefined) await page.getByRole('textbox', { name: /^Secret Key/ }).fill(sk);
+  await page.getByRole('button', { name: 'Unlock' }).click();
+}
+
+(async () => {
+  try { execSync('pkill -f "server/dist/index.js"'); } catch {}
+  fs.rmSync(DB, { force: true });
+  await start();
+  const browser = await chromium.launch();
+  const errors = [];
+  const dev1 = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 1 });
+  const page = await dev1.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+
+  // Register on device 1
+  await page.goto('http://localhost:8787/');
+  await page.getByRole('button', { name: 'Create your vault' }).click();
+  await page.getByLabel('Username').fill('demo');
+  await page.getByLabel('New password').fill(PW);
+  await page.getByLabel('Confirm password').fill(PW);
+  await page.getByRole('button', { name: 'Create vault' }).click();
+  await page.getByText('Save your Emergency Kit').waitFor({ timeout: 20000 });
+  await page.screenshot({ path: out + 'v2-emergency-kit.png' });
+  const keys = await page.locator('.recovery-key').evaluateAll((els) => els.map((e) => [...e.querySelectorAll('code')].map((c) => c.textContent).join('-')));
+  const [secretKey, recoveryKey] = keys;
+  log('secret key format ok:', /^S1-(\w{4}-){7}\w{4}$/.test(secretKey), '| recovery key ok:', /^(\w{4}-){7}\w{4}$/.test(recoveryKey));
+  await page.getByLabel(/I have stored/).check();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Load example data' }).click();
+  await page.getByText('Encrypted & saved').waitFor({ timeout: 15000 });
+  const snapshotV2 = fs.readFileSync(DB, 'utf8'); // vault v2 (after loading sample)
+  // make two more edits => v3, v4
+  await page.getByRole('button', { name: 'Profile' }).click();
+  await page.getByLabel('Monthly take-home pay').fill('5500');
+  await page.getByText('Encrypted & saved').waitFor({ timeout: 15000 });
+  await page.getByLabel('Monthly take-home pay').fill('5600');
+  await page.waitForTimeout(300);
+  await page.getByText('Encrypted & saved').waitFor({ timeout: 15000 });
+  const db = JSON.parse(fs.readFileSync(DB, 'utf8'));
+  log('server vault version now', db.users[0].vault.version);
+  log('plaintext on server?', /Rent|Groceries|Credit card|5600|Tangerine|S1-/.test(fs.readFileSync(DB, 'utf8')));
+  log('localStorage keys on device:', await page.evaluate(() => Object.keys(localStorage)));
+
+  await page.getByRole('button', { name: 'Overview' }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: out + 'v2-overview.png', fullPage: true });
+  await page.getByRole('button', { name: 'Retirement' }).click();
+  await page.locator('.chart svg').first().hover({ position: { x: 420, y: 150 } });
+  await page.screenshot({ path: out + 'v2-retirement.png', fullPage: true });
+
+  // Same device: lock + unlock with password only
+  await page.getByRole('button', { name: 'Lock vault' }).click();
+  await page.getByLabel('Username').fill('demo');
+  log('Secret Key field shown on remembered device?', await page.getByRole('textbox', { name: /^Secret Key/ }).count() > 0);
+  await unlock(page, 'demo', PW);
+  await page.getByText("here's your plan").waitFor({ timeout: 20000 });
+  log('remembered device unlock: ok');
+
+  // Device 2 (fresh browser profile): needs Secret Key
+  const dev2 = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const p2 = await dev2.newPage();
+  await p2.goto('http://localhost:8787/');
+  await p2.getByRole('button', { name: 'Sign in' }).click();
+  await p2.getByLabel('Username').fill('demo');
+  log('Secret Key field shown on new device?', await p2.getByRole('textbox', { name: /^Secret Key/ }).count() > 0);
+  await p2.screenshot({ path: out + 'v2-new-device.png' });
+  const wrongSk = 'S1-' + 'A'.repeat(32).match(/.{4}/g).join('-');
+  await unlock(p2, 'demo', PW, wrongSk);
+  await p2.getByRole('alert').waitFor();
+  log('new device, right password + WRONG Secret Key ->', (await p2.getByRole('alert').textContent()).trim());
+  await unlock(p2, 'demo', PW, secretKey);
+  await p2.getByText("here's your plan").waitFor({ timeout: 20000 });
+  log('new device, password + Secret Key: ok');
+  await p2.getByRole('button', { name: 'Lock vault' }).click();
+
+  // Rollback attack: malicious server serves the older v2 vault (with its true label)
+  await page.getByRole('button', { name: 'Lock vault' }).click();
+  await stop();
+  fs.writeFileSync(DB, snapshotV2);
+  await start();
+  await unlock(page, 'demo', PW);
+  await page.getByRole('alert').waitFor({ timeout: 20000 });
+  log('ROLLBACK (old vault, old label) ->', (await page.getByRole('alert').textContent()).trim());
+  // Relabel attack: old ciphertext presented as the current version number
+  await stop();
+  const old = JSON.parse(snapshotV2);
+  const cur = structuredClone(db); // v4 state (copy: db must stay genuine)
+  cur.users[0].vault.blob = old.users[0].vault.blob; // v2 blob under the v4 label
+  fs.writeFileSync(DB, JSON.stringify(cur));
+  await start();
+  await unlock(page, 'demo', PW);
+  await page.getByRole('alert').waitFor({ timeout: 20000 });
+  log('RELABEL (old vault, new label) ->', (await page.getByRole('alert').textContent()).trim());
+  // restore the genuine state
+  await stop();
+  fs.writeFileSync(DB, JSON.stringify(db));
+  await start();
+
+  // Recovery on a third device: recovery key only, rotates both keys
+  const dev3 = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const p3 = await dev3.newPage();
+  await p3.goto('http://localhost:8787/');
+  await p3.getByRole('button', { name: 'Sign in' }).click();
+  await p3.getByRole('button', { name: 'Forgot password?' }).click();
+  await p3.getByLabel('Username').fill('demo');
+  await p3.getByLabel('Recovery key').fill(recoveryKey.toLowerCase());
+  await p3.getByLabel('New password').fill('Granite-Lantern-77-Violet');
+  await p3.getByLabel('Confirm password').fill('Granite-Lantern-77-Violet');
+  await p3.getByRole('button', { name: 'Reset password' }).click();
+  await p3.getByText('Save your Emergency Kit').or(p3.getByRole('alert')).first().waitFor({ timeout: 30000 });
+  if (await p3.getByRole('alert').count()) { log('RECOVERY ERROR:', await p3.getByRole('alert').textContent()); await p3.screenshot({ path: out + 'v2-recovery-error.png' }); }
+  await p3.getByText('Save your Emergency Kit').waitFor({ timeout: 20000 });
+  const keys3 = await p3.locator('.recovery-key').evaluateAll((els) => els.map((e) => [...e.querySelectorAll('code')].map((c) => c.textContent).join('-')));
+  log('recovery rotated Secret Key:', keys3[0] !== secretKey, '| rotated recovery key:', keys3[1] !== recoveryKey);
+  await p3.getByLabel(/I have stored/).check();
+  await p3.getByRole('button', { name: 'Continue' }).click();
+  log('after recovery, take-home pay field preserved:', await p3.getByText(/here's your plan/).count() > 0);
+  // Old Secret Key on device 1 no longer works with the new password
+  await unlock(page, 'demo', 'Granite-Lantern-77-Violet');
+  await page.getByRole('alert').waitFor({ timeout: 20000 });
+  log('device 1 with stale Secret Key after recovery ->', (await page.getByRole('alert').textContent()).trim());
+  // The message asks for the new Secret Key: this device must offer a way to type one.
+  await page.getByRole('button', { name: /use a different one/ }).click();
+  await unlock(page, 'demo', 'Granite-Lantern-77-Violet', keys3[0]);
+  await page.getByText(/here's your plan/).waitFor({ timeout: 30000 });
+  log('device 1 unlocks after entering the new Secret Key via override link: ok');
+  await page.getByRole('button', { name: /Lock/ }).first().click();
+  await page.getByLabel('Username').fill('demo');
+  const storedSk = await page.evaluate(() => localStorage.getItem('wellstack.sk.demo'));
+  log('device 1 now remembers the NEW Secret Key:', storedSk === keys3[0], '| field hidden:', (await page.getByRole('textbox', { name: /^Secret Key/ }).count()) === 0);
+
+  log('page errors:', errors.filter((e) => !/401|Failed to load resource/.test(e)));
+  fs.copyFileSync(DB, S + 'db-after-e2e.json');
+  await browser.close();
+  await stop();
+})().catch(async (e) => { console.error(e); try { await stop(); } catch {} process.exit(1); });

@@ -24,10 +24,10 @@ export interface Profile {
     employerMatchPct: number;
     /** Additional monthly retirement saving outside the workplace plan (e.g. IRA). */
     otherMonthly: number;
-    /** Nominal expected annual return, percent. */
-    expectedReturnPct: number;
-    /** Expected annual inflation, percent. */
-    inflationPct: number;
+    /** The user's own stock allocation, percent (0–100). Simulated, never recommended. */
+    stockPct: number;
+    /** Age the money must last to (planning horizon). */
+    planToAge: number;
     /** Desired annual retirement spending in today's dollars. */
     desiredAnnualSpend: number;
     /** Expected annual guaranteed income in retirement (pension, social security), today's dollars. */
@@ -73,6 +73,23 @@ export interface Goal {
 
 export const uid = () => globalThis.crypto.randomUUID();
 
+/** Fill fields added after a vault was first written, and drop retired ones. */
+export function normalizeProfile(raw: Profile): Profile {
+  const base = emptyProfile();
+  const { expectedReturnPct: _e, inflationPct: _i, ...retirement } = (raw.retirement ?? {}) as Profile["retirement"] & {
+    expectedReturnPct?: number;
+    inflationPct?: number;
+  };
+  return {
+    ...base,
+    ...raw,
+    about: { ...base.about, ...raw.about },
+    income: { ...base.income, ...raw.income },
+    retirement: { ...base.retirement, ...retirement },
+    settings: { ...base.settings, ...raw.settings },
+  };
+}
+
 export function emptyProfile(): Profile {
   return {
     schema: 1,
@@ -86,8 +103,8 @@ export function emptyProfile(): Profile {
       contributionPct: 0,
       employerMatchPct: 0,
       otherMonthly: 0,
-      expectedReturnPct: 7,
-      inflationPct: 2.5,
+      stockPct: 60,
+      planToAge: 95,
       desiredAnnualSpend: 0,
       guaranteedIncome: 0,
     },
@@ -126,8 +143,8 @@ export function sampleProfile(): Profile {
       contributionPct: 3,
       employerMatchPct: 5,
       otherMonthly: 0,
-      expectedReturnPct: 7,
-      inflationPct: 2.5,
+      stockPct: 70,
+      planToAge: 95,
       desiredAnnualSpend: 60000,
       guaranteedIncome: 22000,
     },

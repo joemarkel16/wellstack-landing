@@ -11,7 +11,7 @@ export interface UserRecord {
   username: string;
   createdAt: string;
   /** Public KDF parameters the client needs to re-derive its keys. */
-  kdf: { alg: "PBKDF2-SHA256"; iterations: number; salt: string };
+  kdf: { alg: "PBKDF2-SHA256+SK"; iterations: number; salt: string };
   /** scrypt(authVerifier) — the verifier is itself a one-way HKDF output. */
   auth: { hash: string; salt: string };
   /** Data-encryption key, AES-KW/GCM-wrapped under the password-derived KEK. */

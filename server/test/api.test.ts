@@ -9,7 +9,7 @@ const rb = (n: number) => randomBytes(n).toString("base64");
 function newUser(username = "alice") {
   return {
     username,
-    kdf: { alg: "PBKDF2-SHA256" as const, iterations: 600_000, salt: rb(16) },
+    kdf: { alg: "PBKDF2-SHA256+SK" as const, iterations: 600_000, salt: rb(16) },
     authVerifier: rb(32),
     wrappedDek: rb(60),
     recovery: { verifier: rb(32), wrappedDek: rb(60) },

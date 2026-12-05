@@ -24,7 +24,7 @@ const verifier = base64(40, 64); // 32-byte HKDF output
 const wrappedKey = base64(40, 512); // opaque client envelope
 const vaultBlob = base64(16, 2_000_000);
 const kdf = z.object({
-  alg: z.literal("PBKDF2-SHA256"),
+  alg: z.literal("PBKDF2-SHA256+SK"),
   iterations: z.number().int().min(MIN_ITERATIONS).max(10_000_000),
   salt: base64(16, 64),
 });
@@ -141,7 +141,7 @@ export function createApp(opts: AppOptions) {
     const { username: name } = parse(schemas.params, req.body);
     const u = await store.getUserByName(name);
     res.json({
-      kdf: u?.kdf ?? { alg: "PBKDF2-SHA256", iterations: DEFAULT_ITERATIONS, salt: decoySalt(decoySecret, name) },
+      kdf: u?.kdf ?? { alg: "PBKDF2-SHA256+SK", iterations: DEFAULT_ITERATIONS, salt: decoySalt(decoySecret, name) },
     });
   });
 

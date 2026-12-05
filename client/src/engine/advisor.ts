@@ -1,23 +1,32 @@
+import { extraContributionForTarget, simulateRetirement, type SimResult } from "./simulation";
 import type { Debt, Goal, Profile } from "./types";
 
 /**
  * WellStack's planning engine. Pure, deterministic functions that run entirely
  * on-device, so plaintext financial data never needs to leave the browser.
  *
- * The guidance follows a widely used "order of operations":
+ * The guidance follows a common "order of operations" [R1] (a convention, not research):
  *   1. Stop the bleeding (negative cash flow)
  *   2. Starter emergency fund (1 month of essentials)
- *   3. Capture the full employer match (an instant 100% return)
+ *   3. Capture the full employer match (a 100% return on matched dollars, before vesting)
  *   4. Pay off high-interest debt (APR ≥ 8%)
  *   5. Full emergency fund (3–6 months)
- *   6. Retirement on track (target 15% of gross)
+ *   6. Retirement on track (simulated success ≥ 85%)
  *   7. Goals, then moderate-rate debt and taxable investing
  * It is educational guidance, not individualized regulated advice.
+ *
+ * Every constant below is either derived or a labelled judgment call; the
+ * evidence for each is in docs/ADVICE_EVIDENCE.md (rule IDs in brackets).
  */
 
+/** [R4] Judgment call: roughly the historical real return of a stock-heavy portfolio. */
 export const HIGH_INTEREST_APR = 8;
+/** [R6] Bengen (1994): 4% initial withdrawal survived every 30-yr US history window tested. Shown for context only. */
 export const SAFE_WITHDRAWAL_RATE = 0.04;
+/** [R6] Industry convention (incl. employer match); used only as a comparison benchmark. */
 export const TARGET_RETIREMENT_SAVINGS_RATE = 0.15;
+/** [R6] Judgment call: success probability a plan must reach to count as "on track". */
+export const TARGET_SUCCESS = 0.85;
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -73,6 +82,7 @@ export function emergencyFund(p: Profile): EmergencyFund {
   const liquid = sum(p.accounts.filter((a) => a.type === "cash").map((a) => a.balance));
   const essentialMonthly = cf.needs + cf.debtMinimums;
   // More cushion for variable income or people who depend on you.
+  // [R2] Judgment call: 3 months, +3 variable income, +1 dependents, cap 9.
   let targetMonths = 3;
   if (p.about.incomeStability === "variable") targetMonths += 3;
   if (p.about.dependents > 0) targetMonths += 1;
@@ -112,6 +122,7 @@ const MAX_MONTHS = 600;
  * Simulate paying off debts with minimum payments plus `extraMonthly`, rolling
  * each freed-up minimum into the next target ("debt snowball/avalanche").
  */
+/** [R5] Avalanche minimizes interest (property-tested); snowball offered for motivation. */
 export function planDebtPayoff(debts: Debt[], extraMonthly: number, strategy: DebtStrategy): DebtPlan {
   const live = debts
     .filter((d) => d.balance > 0)
@@ -177,26 +188,25 @@ export function planDebtPayoff(debts: Debt[], extraMonthly: number, strategy: De
 
 // ---------- retirement ----------
 
-export interface RetirementProjection {
+export interface RetirementOutlook {
   yearsToRetirement: number;
-  /** Real (inflation-adjusted) annual return used for projection. */
-  realReturn: number;
   currentBalance: number;
+  /** Monthly saving incl. employer match and other accounts. */
   monthlyContribution: number;
   employerMonthly: number;
-  projectedNestEgg: number;
-  /** Nest egg needed to fund desired spending minus guaranteed income at a 4% withdrawal rate. */
-  targetNestEgg: number;
+  /** Real annual withdrawal needed in retirement. */
+  annualWithdrawal: number;
+  sim: SimResult;
   onTrack: boolean;
-  /** Additional monthly saving needed to reach the target (0 if on track). */
+  /** Extra monthly saving needed to reach TARGET_SUCCESS (0 if on track, Infinity if unreachable). */
   monthlyGap: number;
   /** Share of gross income being saved for retirement, including the match. */
   savingsRate: number;
-  /** Year-by-year projected balance in today's dollars. */
-  series: { age: number; balance: number; target: number }[];
+  /** 4%-rule nest egg, shown only as a familiar reference point. */
+  ruleOfThumbNestEgg: number;
 }
 
-/** Future value of a balance plus level monthly contributions. */
+/** Future value of a balance plus level monthly contributions (ordinary annuity). */
 export function futureValue(present: number, monthly: number, annualRate: number, years: number) {
   const r = annualRate / 12;
   const n = Math.round(years * 12);
@@ -217,35 +227,50 @@ export function requiredMonthly(present: number, target: number, annualRate: num
   return Math.abs(r) < 1e-12 ? remaining / n : remaining / ((g - 1) / r);
 }
 
-export function retirementProjection(p: Profile): RetirementProjection {
+// The simulation only depends on a few inputs; cache it so editing an expense
+// (or typing in any unrelated field) doesn't re-run ~80ms of Monte Carlo.
+const outlookCache = new Map<string, { sim: SimResult; gap: number }>();
+
+export function retirementOutlook(p: Profile, paths = 2000): RetirementOutlook {
   const r = p.retirement;
   const years = Math.max(0, p.about.retirementAge - p.about.age);
-  // Fisher equation: work in today's dollars so the target needs no inflating.
-  const realReturn = (1 + r.expectedReturnPct / 100) / (1 + r.inflationPct / 100) - 1;
   const currentBalance = sum(p.accounts.filter((a) => a.type === "retirement").map((a) => a.balance));
   const gross = Math.max(0, p.income.grossAnnual);
   const employeeMonthly = (gross * (r.contributionPct / 100)) / 12;
   const employerMonthly = (gross * (Math.min(r.contributionPct, r.employerMatchPct) / 100)) / 12;
   const monthlyContribution = employeeMonthly + employerMonthly + Math.max(0, r.otherMonthly);
-  const projectedNestEgg = futureValue(currentBalance, monthlyContribution, realReturn, years);
-  const targetNestEgg = Math.max(0, r.desiredAnnualSpend - r.guaranteedIncome) / SAFE_WITHDRAWAL_RATE;
-  const needed = requiredMonthly(currentBalance, targetNestEgg, realReturn, years);
-  const series = [];
-  for (let y = 0; y <= years; y++) {
-    series.push({ age: p.about.age + y, balance: futureValue(currentBalance, monthlyContribution, realReturn, y), target: targetNestEgg });
+  const annualWithdrawal = Math.max(0, r.desiredAnnualSpend - r.guaranteedIncome);
+  const input = {
+    age: p.about.age,
+    retirementAge: p.about.retirementAge,
+    planToAge: Math.max(r.planToAge, p.about.retirementAge + 1),
+    startBalance: currentBalance,
+    annualContribution: monthlyContribution * 12,
+    annualWithdrawal,
+    stockShare: Math.min(1, Math.max(0, r.stockPct / 100)),
+  };
+  const key = JSON.stringify([input, paths]);
+  let cached = outlookCache.get(key);
+  if (!cached) {
+    const sim = simulateRetirement(input, paths);
+    const gap = sim.successProbability >= TARGET_SUCCESS ? 0 : extraContributionForTarget(input, TARGET_SUCCESS) / 12;
+    cached = { sim, gap };
+    if (outlookCache.size > 50) outlookCache.delete(outlookCache.keys().next().value!);
+    outlookCache.set(key, cached);
   }
+  const { sim, gap } = cached;
+  const onTrack = sim.successProbability >= TARGET_SUCCESS;
   return {
     yearsToRetirement: years,
-    realReturn,
     currentBalance,
     monthlyContribution,
     employerMonthly,
-    projectedNestEgg,
-    targetNestEgg,
-    onTrack: projectedNestEgg >= targetNestEgg,
-    monthlyGap: Math.max(0, needed - monthlyContribution),
+    annualWithdrawal,
+    sim,
+    onTrack,
+    monthlyGap: gap,
     savingsRate: gross > 0 ? (monthlyContribution * 12) / gross : 0,
-    series,
+    ruleOfThumbNestEgg: annualWithdrawal / SAFE_WITHDRAWAL_RATE,
   };
 }
 
@@ -286,14 +311,16 @@ export interface Recommendation {
   detail: string;
   /** Concrete next action. */
   action: string;
-  /** Monthly dollars this step should receive, if applicable. */
+  /** Monthly dollars allocated to this step from the current surplus. Allocations never sum past the surplus. */
   monthly?: number;
+  /** Monthly dollars the step needs in full, when more than is allocated. */
+  needed?: number;
 }
 
 export interface Advice {
   cashFlow: CashFlow;
   emergency: EmergencyFund;
-  retirement: RetirementProjection;
+  retirement: RetirementOutlook;
   debt: { avalanche: DebtPlan; snowball: DebtPlan; highInterest: Debt[] };
   goals: GoalPlan[];
   recommendations: Recommendation[];
@@ -309,7 +336,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 export function advise(p: Profile): Advice {
   const cf = cashFlow(p);
   const ef = emergencyFund(p);
-  const rp = retirementProjection(p);
+  const rp = retirementOutlook(p);
   const highInterest = p.debts.filter((d) => d.balance > 0 && d.apr >= HIGH_INTEREST_APR).sort((a, b) => b.apr - a.apr);
   const extra = Math.max(0, cf.surplus);
   const debt = {
@@ -342,7 +369,7 @@ export function advise(p: Profile): Advice {
     });
   }
 
-  // 2. Starter emergency fund
+  // 2. Starter emergency fund [R1][R2]
   const starterGap = Math.max(0, ef.starterTarget - ef.liquid);
   if (ef.essentialMonthly > 0 && starterGap > 0) {
     const monthly = Math.min(free, starterGap);
@@ -352,44 +379,57 @@ export function advise(p: Profile): Advice {
       priority: "high",
       title: "Build a starter emergency fund",
       detail: `You have ${fmt(ef.liquid)} in cash — less than one month of essentials (${fmt(ef.essentialMonthly)}). A cushion keeps a surprise bill from landing on a credit card.`,
-      action: `Save ${fmt(starterGap)} in a high-yield savings account${monthly > 0 ? `, about ${fmt(monthly)}/mo` : ""}.`,
+      action: `Set aside ${fmt(starterGap)} in an insured savings account${monthly > 0 ? `, about ${fmt(monthly)}/mo` : ""}.`,
       monthly,
     });
   }
 
-  // 3. Employer match
+  // 3. Employer match [R3]
   const r = p.retirement;
   if (r.employerMatchPct > 0 && r.contributionPct < r.employerMatchPct && p.income.grossAnnual > 0) {
     const missedPct = r.employerMatchPct - r.contributionPct;
     const missedAnnual = (p.income.grossAnnual * missedPct) / 100;
-    const monthly = missedAnnual / 12;
-    free -= Math.min(free, monthly * 0.75); // pre-tax: roughly 75¢ of take-home per $1 contributed
+    const contribution = missedAnnual / 12;
+    // A pre-tax contribution lowers take-home pay by less than its face value.
+    // Use the user's own net/gross ratio (an average-rate proxy; the true cost
+    // uses the marginal rate, so this slightly overstates the cost — conservative).
+    // [R3] Judgment call: pre-tax deferral costs less take-home than gross; clamp 0.5–1.
+    const takeHomeRatio = Math.min(1, Math.max(0.5, (p.income.monthlyNet * 12) / p.income.grossAnnual));
+    const takeHomeCost = contribution * takeHomeRatio;
+    const monthly = Math.min(free, takeHomeCost);
+    free -= monthly;
     recs.push({
       id: "employer-match",
       priority: "high",
-      title: `You're leaving ${fmt(missedAnnual)}/yr of employer match on the table`,
-      detail: `Your employer matches up to ${r.employerMatchPct}% of salary but you contribute ${r.contributionPct}%. Matching dollars are an immediate 100% return.`,
-      action: `Raise your workplace contribution from ${r.contributionPct}% to ${r.employerMatchPct}%.`,
+      title: `You may be leaving ${fmt(missedAnnual)}/yr of employer match unclaimed`,
+      detail: `Based on what you entered, your employer matches contributions up to ${r.employerMatchPct}% of salary and you contribute ${r.contributionPct}%. Each matched dollar doubles your contribution before any investment return — check your plan's vesting schedule, since unvested match is lost if you leave.`,
+      action: `Contributing ${r.employerMatchPct}% instead of ${r.contributionPct}% would capture the full match, costing about ${fmt(takeHomeCost)}/mo of take-home pay.`,
       monthly,
+      needed: takeHomeCost > monthly + 0.5 ? takeHomeCost : undefined,
     });
   }
 
-  // 4. High-interest debt
+  // 4. High-interest debt [R4][R5]
   if (highInterest.length) {
     const total = sum(highInterest.map((d) => d.balance));
     const monthlyInterest = sum(highInterest.map((d) => (d.balance * d.apr) / 1200));
     // Size the plan with what's actually left after the steps above.
     const plan = planDebtPayoff(p.debts, free, "avalanche");
+    // Judge "can never be paid off" against the whole surplus, not just what is
+    // left this month: once earlier steps are funded, that money comes here.
+    const capacity = plan.neverPaysOff ? planDebtPayoff(p.debts, Math.max(0, cf.surplus), "avalanche") : plan;
     const monthly = free;
-    free = 0;
+    free = 0; // every remaining dollar goes here until the debt is gone
     recs.push({
       id: "high-interest-debt",
       priority: "high",
       title: `Pay down ${fmt(total)} of high-interest debt`,
-      detail: `${highInterest.map((d) => `${d.name} (${d.apr}%)`).join(", ")} cost about ${fmt(monthlyInterest)} in interest every month. Paying it off is a guaranteed return no investment can promise.`,
-      action: plan.neverPaysOff
+      detail: `${highInterest.map((d) => `${d.name} (${d.apr}%)`).join(", ")} ${highInterest.length === 1 ? "costs" : "cost"} about ${fmt(monthlyInterest)} in interest every month. Each dollar paid down saves that rate for certain; investment returns carry no such certainty.`,
+      action: capacity.neverPaysOff
         ? "Your payments don't cover the interest — contact the lender about hardship options or consolidation."
-        : `Use the avalanche method: minimums on everything, then every spare dollar to ${highInterest[0].name}. Debt-free in ${plan.months} months.`,
+        : plan.neverPaysOff
+          ? `Minimum payments alone don't cover the interest, so the balance is growing. Once the steps above are funded, send every spare dollar to ${highInterest[0].name}; at your full surplus it's gone in about ${capacity.months} months.`
+          : `Use the avalanche method: minimums on everything, then every spare dollar to ${highInterest[0].name}. Debt-free in ${plan.months} months.`,
       monthly,
     });
   }
@@ -403,31 +443,59 @@ export function advise(p: Profile): Advice {
       priority: "medium",
       title: `Grow your emergency fund to ${ef.targetMonths} months`,
       detail: `You have ${ef.monthsCovered.toFixed(1)} months of essentials saved. Given your ${p.about.incomeStability} income${p.about.dependents ? " and dependents" : ""}, aim for ${ef.targetMonths} months (${fmt(ef.target)}).`,
-      action: `Add ${fmt(ef.gap)}${monthly > 0 ? ` — ${fmt(monthly)}/mo gets you there in about a year` : ""}.`,
+      action:
+        monthly > 0
+          ? `Add ${fmt(ef.gap)} — ${fmt(monthly)}/mo gets you there in about a year.`
+          : `Add ${fmt(ef.gap)} once the steps above are funded.`,
       monthly,
+      needed: monthly + 0.5 < ef.gap / 12 ? ef.gap / 12 : undefined,
     });
   }
 
-  // 6. Retirement
-  if (r.desiredAnnualSpend > 0 && rp.yearsToRetirement > 0) {
+  // 6. Retirement [R6]
+  if (r.desiredAnnualSpend > 0) {
+    const odds = `${pct(rp.sim.successProbability)} of simulated market histories`;
     if (rp.onTrack) {
       recs.push({
         id: "retirement",
         priority: "done",
-        title: "Retirement is on track",
-        detail: `Projected ${fmt(rp.projectedNestEgg)} by age ${p.about.retirementAge} (today's dollars) vs. a ${fmt(rp.targetNestEgg)} target.`,
-        action: "Keep contributing and rebalance once a year.",
+        title: rp.yearsToRetirement <= 0 ? "Retirement spending looks sustainable" : "Retirement savings look on track",
+        detail: `${rp.yearsToRetirement <= 0 ? "At your planned spending" : "At your current saving rate"}, your money lasts to age ${r.planToAge} in ${odds} (and in ${pct(rp.sim.historicalSuccess)} of actual US start years since ${rp.sim.source.firstYear}).`,
+        action:
+          rp.yearsToRetirement <= 0
+            ? "Re-check this once a year, and whenever your spending changes."
+            : "Keep contributing, and re-check this whenever your income, spending or goals change.",
       });
     } else {
+      // A gap larger than take-home pay (or any gap once retired) can't be
+      // closed by saving; say so instead of printing an impossible number.
+      const reachable =
+        rp.yearsToRetirement > 0 && Number.isFinite(rp.monthlyGap) && (cf.income <= 0 || rp.monthlyGap <= cf.income);
+      const monthly = reachable ? Math.min(free, rp.monthlyGap) : 0;
+      free -= monthly;
       recs.push({
         id: "retirement",
         priority: highInterest.length ? "medium" : "high",
-        title: `Close a ${fmt(rp.monthlyGap)}/mo retirement gap`,
-        detail: `At your current pace you'd have ${fmt(rp.projectedNestEgg)} at ${p.about.retirementAge} but need about ${fmt(rp.targetNestEgg)} to spend ${fmt(r.desiredAnnualSpend)}/yr with ${fmt(r.guaranteedIncome)} of guaranteed income (4% rule). You're saving ${pct(rp.savingsRate)} of gross; 15% is a common benchmark.`,
+        title: reachable
+          ? `Retirement: about ${fmt(rp.monthlyGap)}/mo more to reach ${pct(TARGET_SUCCESS)} odds`
+          : rp.yearsToRetirement <= 0
+            ? "Your planned retirement spending looks hard to sustain"
+            : "Retirement goal isn't reachable by saving alone",
+        detail:
+          rp.yearsToRetirement <= 0
+            ? `At your planned spending, your money lasts to age ${r.planToAge} in ${odds} (${pct(rp.sim.historicalSuccess)} of actual US start years).`
+            : `At your current pace, your money lasts to age ${r.planToAge} in ${odds} (${pct(rp.sim.historicalSuccess)} of actual US start years). You're saving ${pct(rp.savingsRate)} of gross pay including match; 15% is a common benchmark.`,
         action: highInterest.length
-          ? "Once high-interest debt is gone, redirect those payments into retirement."
-          : `Increase retirement saving by ${fmt(rp.monthlyGap)}/mo, or adjust retirement age or spending.`,
-        monthly: rp.monthlyGap,
+          ? "Once high-interest debt is gone, redirect those payments toward retirement saving."
+          : reachable
+            ? `Saving about ${fmt(rp.monthlyGap)}/mo more would raise the odds to ${pct(TARGET_SUCCESS)}. Retiring later or planning to spend less also raises them.`
+            : rp.yearsToRetirement <= 0
+              ? "Planning to spend less raises the odds. A fee-only planner can review your retirement income options."
+              : Number.isFinite(rp.monthlyGap)
+                ? `Closing it by saving alone would take about ${fmt(rp.monthlyGap)}/mo, more than your take-home pay. A later retirement age or lower planned spending are the levers that can.`
+                : "Consider a later retirement age or lower planned spending; then revisit how much to save.",
+        monthly,
+        needed: reachable && rp.monthlyGap > monthly + 0.5 ? rp.monthlyGap : undefined,
       });
     }
   }
@@ -435,21 +503,23 @@ export function advise(p: Profile): Advice {
   // 7. Goals
   for (const g of goals) {
     if (g.progress >= 1) continue;
-    const affordable = g.monthlyNeeded <= free;
+    const affordable = g.monthlyNeeded <= free + 0.5;
+    const monthly = Math.min(free, g.monthlyNeeded);
+    free -= monthly;
     recs.push({
       id: `goal-${g.goal.id}`,
       priority: affordable ? "low" : "medium",
-      title: `${g.goal.name}: save ${fmt(g.monthlyNeeded)}/mo`,
+      title: `${g.goal.name || "Savings goal"}: ${fmt(g.monthlyNeeded)}/mo keeps it on schedule`,
       detail: `${pct(g.progress)} funded, ${g.monthsLeft} months to go.`,
       action: affordable
         ? "Automate this transfer the day after payday."
         : "This doesn't fit after higher priorities — consider a later date or a smaller target.",
-      monthly: g.monthlyNeeded,
+      monthly,
+      needed: affordable ? undefined : g.monthlyNeeded,
     });
-    if (affordable) free -= g.monthlyNeeded;
   }
 
-  // Spending mix
+  // Spending mix [R7]
   if (cf.income > 0 && cf.wantsShare > 0.3) {
     recs.push({
       id: "wants-share",
@@ -478,11 +548,14 @@ export function advise(p: Profile): Advice {
   };
 }
 
-/** Composite 0–100 financial health score from five equally weighted pillars. */
+/**
+ * Composite 0–100 score from five equally weighted pillars. [R8] The pillars
+ * follow the plan's priorities; equal weighting is a judgment call, not research.
+ */
 export function healthScore(
   cf: CashFlow,
   ef: EmergencyFund,
-  rp: RetirementProjection,
+  rp: RetirementOutlook,
   highInterest: Debt[],
   p: Profile,
 ): number {
@@ -492,7 +565,8 @@ export function healthScore(
   const emergencyScore = clamp(ef.target > 0 ? ef.liquid / ef.target : 1);
   const hiDebt = sum(highInterest.map((d) => d.balance));
   const debtScore = clamp(1 - hiDebt / Math.max(1, cf.income * 6));
-  const retirementScore = rp.targetNestEgg > 0 ? clamp(rp.projectedNestEgg / rp.targetNestEgg) : clamp(rp.savingsRate / 0.15);
+  const retirementScore =
+    p.retirement.desiredAnnualSpend > 0 ? clamp(rp.sim.successProbability / TARGET_SUCCESS) : clamp(rp.savingsRate / TARGET_RETIREMENT_SAVINGS_RATE);
   const matchScore =
     p.retirement.employerMatchPct > 0 ? clamp(p.retirement.contributionPct / p.retirement.employerMatchPct) : 1;
   return Math.round(((cashFlowScore + emergencyScore + debtScore + retirementScore + matchScore) / 5) * 100);

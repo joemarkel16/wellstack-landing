@@ -1,0 +1,372 @@
+id,file,line,kind,text,screen_flags,classification,memo_note
+P001,pages/AppShell.tsx,17,string,Debt payoff,,SAFE,
+P002,pages/AppShell.tsx,23,string,Encrypted & synced,security claim,SAFE,"screened, judged safe"
+P003,pages/AppShell.tsx,24,string,Unsaved changes…,,SAFE,
+P004,pages/AppShell.tsx,25,string,Encrypting & saving…,security claim,SAFE,"screened, judged safe"
+P005,pages/AppShell.tsx,26,string,Encrypted & saved,security claim,SAFE,"screened, judged safe"
+P006,pages/AppShell.tsx,27,string,Save failed,,SAFE,
+P007,pages/AppShell.tsx,28,string,Reloaded latest,,SAFE,
+P008,pages/AppShell.tsx,53,jsx,Lock vault,,SAFE,
+P009,pages/AppShell.tsx,69,jsx,"WellStack computes educational guidance from the numbers you enter, using documented rules of thumb. It doesn't recommend securities or allocations and isn't tax or legal advice.",advice/adviser wording; recommendation wording; securities-adjacent,SAFE-REWRITTEN,was 'not individualized … advice' (contradicted the product)
+P010,pages/Auth.tsx,22,string,"Weak — use 12+ characters, or a few random words",,SAFE,
+P011,pages/Auth.tsx,50,string,Save your Emergency Kit,,SAFE,
+P012,pages/Auth.tsx,58,string,WellStack Emergency Kit,,SAFE,
+P013,pages/Auth.tsx,60,template,Username: {kit.username},,SAFE,
+P014,pages/Auth.tsx,61,template,Secret Key: {kit.secretKey},,SAFE,
+P015,pages/Auth.tsx,62,template,Recovery key: {kit.recoveryKey},,SAFE,
+P016,pages/Auth.tsx,64,string,Secret Key: needed with your password to sign in on a new device.,,SAFE,
+P017,pages/Auth.tsx,65,string,Recovery key: the only way back in if you forget your password or lose your Secret Key.,,SAFE,
+P018,pages/Auth.tsx,66,string,WellStack cannot see or reset either one. Keep this offline.,security claim,SAFE,"screened, judged safe"
+P019,pages/Auth.tsx,78,jsx,Shown once,,SAFE,
+P020,pages/Auth.tsx,81,jsx+expr,"{kit.secretKey ? ( <>}{"" ""}We can't see or reset either — store them offline (a password manager or a printed copy).",security claim,SAFE,"screened, judged safe"
+P021,pages/Auth.tsx,84,jsx,Secret Key,,SAFE,
+P022,pages/Auth.tsx,84,jsx,"is mixed with your password, so a stolen copy of our database can't be used to guess your password. You'll need it to sign in on a new device. Your",directive or predictive; security claim,SAFE,"screened, judged safe"
+P023,pages/Auth.tsx,85,jsx,is the only way back in if you forget your password or lose your Secret Key.,,SAFE,
+P024,pages/Auth.tsx,88,jsx,Your new recovery key is the only way back in if you forget your password or lose your Secret Key. The old one no longer works.,,SAFE,
+P025,pages/Auth.tsx,90,jsx,We can't see or reset either — store them offline (a password manager or a printed copy).,security claim,SAFE,"screened, judged safe"
+P026,pages/Auth.tsx,93,string,Recovery key,,SAFE,
+P027,pages/Auth.tsx,96,jsx,Download Emergency Kit,,SAFE,
+P028,pages/Auth.tsx,99,jsx+expr,"I have stored {kit.secretKey ? ""these keys"" :}{"" ""}somewhere safe.",absolute claim,SAFE,"screened, judged safe"
+P029,pages/Auth.tsx,100,jsx,I have stored,,SAFE,
+P030,pages/Auth.tsx,101,jsx,somewhere safe.,absolute claim,SAFE,"screened, judged safe"
+P031,pages/Auth.tsx,131,string,Choose a stronger password: at least 12 characters and hard to guess.,,SAFE,
+P032,pages/Auth.tsx,132,string,Passwords don't match.,retirement-plan action,SAFE,"screened, judged safe"
+P033,pages/Auth.tsx,140,string,Something went wrong.,,SAFE,
+P034,pages/Auth.tsx,147,string,Unlock your vault,,SAFE,
+P035,pages/Auth.tsx,147,string,Deriving keys & unlocking…,,SAFE,
+P036,pages/Auth.tsx,148,string,Create your encrypted vault,security claim,SAFE,"screened, judged safe"
+P037,pages/Auth.tsx,148,string,Create vault,,SAFE,
+P038,pages/Auth.tsx,148,string,Generating keys…,,SAFE,
+P039,pages/Auth.tsx,149,string,Recover your account,,SAFE,
+P040,pages/Auth.tsx,149,string,Reset password,,SAFE,
+P041,pages/Auth.tsx,159,jsx,Your keys never leave this device.,security claim,SAFE,"screened, judged safe"
+P042,pages/Auth.tsx,162,jsx,Password + device Secret Key combined locally (600k PBKDF2 rounds),,SAFE,
+P043,pages/Auth.tsx,165,jsx,Vault sealed with AES-256-GCM before upload,,SAFE,
+P044,pages/Auth.tsx,168,jsx,Nothing we store can be used to guess your password,,SAFE,
+P045,pages/Auth.tsx,180,jsx,"Enter the recovery key you saved when you created your vault, then choose a new password.",,SAFE,
+P046,pages/Auth.tsx,183,string,Format: XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX,,SAFE,
+P047,pages/Auth.tsx,186,string,New password,,SAFE,
+P048,pages/Auth.tsx,193,string,Confirm password,,SAFE,
+P049,pages/Auth.tsx,200,string,New device? Enter the Secret Key from your Emergency Kit (starts with S1-).,,SAFE,
+P050,pages/Auth.tsx,205,jsx,This device remembers your Secret Key · use a different one,,SAFE,
+P051,pages/Auth.tsx,211,jsx,Remember my Secret Key on this device (uncheck on shared computers),,SAFE,
+P052,pages/Auth.tsx,232,jsx,Create a vault,,SAFE,
+P053,pages/Auth.tsx,235,jsx,Forgot password?,,SAFE,
+P054,pages/Auth.tsx,240,jsx,Already have a vault? Sign in,,SAFE,
+P055,pages/DebtPlanner.tsx,22,jsx,No debts on file,,SAFE,
+P056,pages/DebtPlanner.tsx,23,jsx,Add debts in your profile to compare payoff strategies.,,SAFE,
+P057,pages/DebtPlanner.tsx,39,jsx,Avalanche vs. snowball,,SAFE,
+P058,pages/DebtPlanner.tsx,40,jsx+expr,"Both pay every minimum, then send the extra to one target. targets the highest rate (least interest).{"" ""}targets the smallest balance (quicker early wins).",,SAFE,
+P059,pages/DebtPlanner.tsx,41,jsx,"Both pay every minimum, then send the extra to one target.",,SAFE,
+P060,pages/DebtPlanner.tsx,41,jsx,targets the highest rate (least interest).,,SAFE,
+P061,pages/DebtPlanner.tsx,42,jsx,targets the smallest balance (quicker early wins).,,SAFE,
+P062,pages/DebtPlanner.tsx,49,string,Extra payment each month,,SAFE,
+P063,pages/DebtPlanner.tsx,49,template,Your current surplus is {money(defaultExtra)}/mo.,,SAFE,
+P064,pages/DebtPlanner.tsx,57,jsx,Debt-free in,,SAFE,
+P065,pages/DebtPlanner.tsx,61,jsx,Total interest,,SAFE,
+P066,pages/DebtPlanner.tsx,68,string,Unnamed debt,,SAFE,
+P067,pages/DebtPlanner.tsx,68,jsx+expr,· month {o.month},,SAFE,
+P068,pages/DebtPlanner.tsx,75,jsx,Minimums only,,SAFE,
+P069,pages/DebtPlanner.tsx,83,string,Never pays off,security claim,SAFE,"screened, judged safe"
+P070,pages/DebtPlanner.tsx,90,jsx,For your debts both methods pick the same order — your highest-rate debt is also your smallest — so the results are identical.,,SAFE,
+P071,pages/DebtPlanner.tsx,94,jsx+expr,Avalanche saves {money(saved)}in interest versus snowball. Prefer snowball only if quick wins will keep you motivated.,directive or predictive,SAFE,"screened, judged safe"
+P072,pages/DebtPlanner.tsx,95,jsx,Avalanche saves,,SAFE,
+P073,pages/DebtPlanner.tsx,95,jsx,in interest versus snowball. Prefer snowball only if quick wins will keep you motivated.,directive or predictive,SAFE,"screened, judged safe"
+P074,pages/DebtPlanner.tsx,99,jsx,At this payment level some debt never pays off — payments don't cover interest. Increase the extra payment.,security claim,SAFE,"screened, judged safe"
+P075,pages/DebtPlanner.tsx,105,jsx,Total balance over time,,SAFE,
+P076,pages/DebtPlanner.tsx,108,string,Total remaining debt balance by month for each strategy,,SAFE,
+P077,pages/Landing.tsx,11,string,(prefers-reduced-motion: reduce),,SAFE,
+P078,pages/Landing.tsx,24,jsx,How it works,,SAFE,
+P079,pages/Landing.tsx,31,jsx,Create your vault,,SAFE,
+P080,pages/Landing.tsx,39,jsx,End-to-end encrypted financial planning,security claim,SAFE,true as implemented; T2 caveat published (FTC Act §5 substantiation: THREAT_MODEL)
+P081,pages/Landing.tsx,42,jsx,Plan your money.,,SAFE-REWRITTEN,was 'Advice on your money.'
+P082,pages/Landing.tsx,44,jsx,Readable only by you.,,SAFE,
+P083,pages/Landing.tsx,47,jsx,"WellStack builds you a prioritized financial plan — emergency fund, debt payoff, employer match, retirement — and it does it on your device. Your numbers are encrypted before they leave your browser, and our servers hold them only as ciphertext.",securities-adjacent; retirement-plan action; security claim,COUNSEL,M4: 'financial plan' language; IA-1092 describes financial planners
+P084,pages/Landing.tsx,55,jsx,See how the encryption works,security claim,SAFE,"screened, judged safe"
+P085,pages/Landing.tsx,60,jsx,Password + Secret Key,,SAFE,
+P086,pages/Landing.tsx,61,jsx,End-to-end encrypted,security claim,SAFE,true as implemented; T2 caveat published (FTC Act §5 substantiation: THREAT_MODEL)
+P087,pages/Landing.tsx,62,jsx,No bank logins required,,SAFE,
+P088,pages/Landing.tsx,66,string,Comparison of what you see and what the server stores,,SAFE,
+P089,pages/Landing.tsx,69,jsx,On your device,,SAFE,
+P090,pages/Landing.tsx,73,jsx,Take-home pay,,SAFE,
+P091,pages/Landing.tsx,77,jsx,Credit card · 24.9%,,SAFE,
+P092,pages/Landing.tsx,81,jsx,401(k) match missed,retirement-plan action,SAFE,"screened, judged safe"
+P093,pages/Landing.tsx,88,jsx,Example step:,,SAFE-REWRITTEN,was 'Next step: raise your 401(k) contribution'
+P094,pages/Landing.tsx,88,jsx,contributing 5% instead of 3% would capture the full match.,retirement-plan action,COUNSEL,M1: individualized contribution-rate recommendation for a plan that invests in securities
+P095,pages/Landing.tsx,97,jsx,What our server stores,,SAFE,
+P096,pages/Landing.tsx,105,jsx,No password. No keys. No readable financial data.,,SAFE-REWRITTEN,was 'No password. No key. No plaintext.'
+P097,pages/Landing.tsx,115,jsx,Two secrets become your key,,SAFE,
+P098,pages/Landing.tsx,117,jsx,"Your browser combines your password (stretched with 600,000 rounds of PBKDF2) with a random Secret Key that stays on your devices. Neither ever reaches our server, so a stolen copy of our database can't be used to guess your password.",security claim,SAFE,"screened, judged safe"
+P099,pages/Landing.tsx,123,jsx,Your plan is computed locally,,SAFE,
+P100,pages/Landing.tsx,125,jsx,"Enter income, spending, accounts, debts and goals. WellStack's planning engine runs in your browser, so there's no server that needs to see your numbers to build your plan.",,SAFE,
+P101,pages/Landing.tsx,131,jsx,Only ciphertext is synced,security claim,SAFE,"screened, judged safe"
+P102,pages/Landing.tsx,133,jsx,Every save is sealed with AES-256-GCM and a fresh nonce. A tampered vault fails its integrity check instead of loading silently.,security claim,SAFE,"screened, judged safe"
+P103,pages/Landing.tsx,141,jsx,"A plan, not a dashboard",,SAFE,
+P104,pages/Landing.tsx,142,jsx,"WellStack suggests next steps, in order, with dollar amounts — and shows you the math and its sources.",,SAFE-REWRITTEN,was 'tells you what to do next'
+P105,pages/Landing.tsx,145,string,Financial health score,,SAFE,
+P106,pages/Landing.tsx,145,string,"Five pillars — cash flow, cushion, debt, retirement and match — rolled into one number you can move.",retirement-plan action,SAFE,"screened, judged safe"
+P107,pages/Landing.tsx,146,string,Prioritized next steps,,SAFE,
+P108,pages/Landing.tsx,146,string,"A clear order of operations sized to your actual surplus, so every dollar has a job.",,SAFE,
+P109,pages/Landing.tsx,147,string,Debt payoff planner,,SAFE,
+P110,pages/Landing.tsx,147,string,Compare avalanche and snowball month by month and see the interest each one saves.,,SAFE,
+P111,pages/Landing.tsx,148,string,Emergency fund target,securities-adjacent,SAFE,"screened, judged safe"
+P112,pages/Landing.tsx,148,string,"A cushion sized to your essentials, income stability and dependents.",,SAFE,
+P113,pages/Landing.tsx,149,string,Employer match check,retirement-plan action,SAFE,"screened, judged safe"
+P114,pages/Landing.tsx,149,string,"See how much employer match you may be leaving unclaimed, in dollars per year.",retirement-plan action,SAFE-REWRITTEN,was 'Spot free money you're leaving on the table'
+P115,pages/Landing.tsx,150,string,Retirement odds,projection,SAFE,"screened, judged safe"
+P116,pages/Landing.tsx,150,string,"How often your savings would have lasted across 1928–2025 US market history, and what raises the odds.",projection,SAFE-REWRITTEN,was '4%-rule target' (stale and inaccurate)
+P117,pages/Landing.tsx,165,jsx,Security you can check,,SAFE,
+P118,pages/Landing.tsx,167,jsx,"Here's exactly what happens to your data — and, in the threat model we publish, what we can still see.",,SAFE-REWRITTEN,was 'Zero-knowledge isn't a slogan'
+P119,pages/Landing.tsx,171,jsx,Keys are derived in your browser and held in memory as non-extractable WebCrypto keys.,,SAFE,
+P120,pages/Landing.tsx,174,jsx,"The server only receives a one-way verifier, which it hashes again with scrypt. Without your Secret Key, that verifier can't be used to test password guesses.",security claim,SAFE,"screened, judged safe"
+P121,pages/Landing.tsx,178,jsx,Authentication and encryption keys come from independent HKDF branches.,security claim,SAFE,"screened, judged safe"
+P122,pages/Landing.tsx,181,jsx,Ciphertext is padded so even the size of your vault leaks little.,security claim,SAFE,"screened, judged safe"
+P123,pages/Landing.tsx,184,jsx,"A strict Content-Security-Policy blocks third-party scripts, trackers and frames.",,SAFE,
+P124,pages/Landing.tsx,187,jsx,Your vault auto-locks after inactivity and wipes keys from memory.,,SAFE,
+P125,pages/Landing.tsx,191,string,Key hierarchy,,SAFE,
+P126,pages/Landing.tsx,192,jsx,Your password + Secret Key,,SAFE,
+P127,pages/Landing.tsx,193,jsx,"PBKDF2-SHA256 · 600k, then HKDF with the Secret Key",,SAFE,
+P128,pages/Landing.tsx,194,jsx,Root key (memory only),,SAFE,
+P129,pages/Landing.tsx,197,jsx,HKDF “auth”,,SAFE,
+P130,pages/Landing.tsx,198,jsx,Login verifier → server (scrypt-hashed),,SAFE,
+P131,pages/Landing.tsx,201,jsx,HKDF “kek”,,SAFE,
+P132,pages/Landing.tsx,202,jsx,Key-encryption key,security claim,SAFE,"screened, judged safe"
+P133,pages/Landing.tsx,204,jsx,Data key (AES-256-GCM),,SAFE,
+P134,pages/Landing.tsx,206,jsx,Your vault → server (ciphertext),security claim,SAFE,"screened, judged safe"
+P135,pages/Landing.tsx,213,jsx,The honest trade-offs,,SAFE,
+P136,pages/Landing.tsx,216,jsx,We can't reset your password,security claim,SAFE,"screened, judged safe"
+P137,pages/Landing.tsx,218,jsx,"Because we never hold your keys, a forgotten password or lost Secret Key can only be recovered with the recovery key in the Emergency Kit you save at sign-up. Without it, your data is unrecoverable — by design.",security claim,SAFE,"screened, judged safe"
+P138,pages/Landing.tsx,223,jsx,"Guidance, not a fiduciary",,SAFE,
+P139,pages/Landing.tsx,225,jsx,"WellStack gives educational, rules-based guidance. Every rule's source — or the fact that it's a judgment call — is documented. It doesn't recommend investments or allocations. For tax, legal or investment decisions, talk to a licensed professional.",recommendation wording; securities-adjacent,SAFE-REWRITTEN,was 'widely accepted planning principles' (several rules are judgment calls)
+P140,pages/Landing.tsx,234,jsx,Your plan is five minutes away.,,SAFE,
+P141,pages/Landing.tsx,243,jsx,"WellStack provides educational financial guidance and is not a registered investment adviser. Projections are estimates, not guarantees.",advice/adviser wording; guarantee; securities-adjacent,COUNSEL,M8: confirm this statement and its placement
+P142,pages/Overview.tsx,14,string,On track,,SAFE,
+P143,pages/Overview.tsx,29,jsx+expr,"Hi {username}, here's your plan.",,SAFE,
+P144,pages/Overview.tsx,29,jsx,", here's your plan.",,SAFE,
+P145,pages/Overview.tsx,36,jsx,Start with your numbers,,SAFE,
+P146,pages/Overview.tsx,38,jsx,"Add your take-home pay, spending, accounts and debts. Everything is encrypted in this browser before it's saved. Want to look around first? Load a realistic example — you can clear it anytime.",security claim,SAFE,"screened, judged safe"
+P147,pages/Overview.tsx,44,jsx,Enter my numbers,,SAFE,
+P148,pages/Overview.tsx,47,jsx,Load example data,,SAFE,
+P149,pages/Overview.tsx,59,jsx,Financial health,,SAFE,
+P150,pages/Overview.tsx,60,jsx,"Cash flow, emergency cushion, high-interest debt, retirement readiness and employer match, weighted equally.",retirement-plan action,SAFE,"screened, judged safe"
+P151,pages/Overview.tsx,63,string,Net worth,,SAFE,
+P152,pages/Overview.tsx,63,string,Assets minus debts,,SAFE,
+P153,pages/Overview.tsx,64,string,Monthly surplus,,SAFE,
+P154,pages/Overview.tsx,64,template,{percent(cf.surplusShare)} of take-home pay,,SAFE,
+P155,pages/Overview.tsx,66,string,Total debt,,SAFE,
+P156,pages/Overview.tsx,68,template,{money(highInterest)} at ≥8% APR,,SAFE,
+P157,pages/Overview.tsx,68,string,No high-interest debt,,SAFE,
+P158,pages/Overview.tsx,71,string,Emergency fund,securities-adjacent,SAFE,"screened, judged safe"
+P159,pages/Overview.tsx,72,template,{ef.monthsCovered.toFixed(1)} mo,,SAFE,
+P160,pages/Overview.tsx,74,template,Target {ef.targetMonths} months · {money(ef.target)},,SAFE,
+P161,pages/Overview.tsx,80,template,money lasts to {profile.retirement.planToAge} in simulated markets,,SAFE,
+P162,pages/Overview.tsx,85,string,"Avalanche, using your full surplus",,SAFE,
+P163,pages/Overview.tsx,85,string,Nice work,,SAFE,
+P164,pages/Overview.tsx,91,jsx,Your next steps,,SAFE,
+P165,pages/Overview.tsx,92,jsx+expr,"In priority order · amounts are what your {money(Math.max(0, cf.surplus))}/mo surplus covers",,SAFE,
+P166,pages/Overview.tsx,92,jsx,In priority order · amounts are what your,,SAFE,
+P167,pages/Overview.tsx,110,jsx+expr,of {money(r.needed)}needed,,SAFE,
+P168,pages/Overview.tsx,120,jsx,Where your take-home pay goes,,SAFE,
+P169,pages/Overview.tsx,128,string,Debt minimums,,SAFE,
+P170,pages/Overview.tsx,130,string,Unallocated surplus,,SAFE,
+P171,pages/Overview.tsx,133,jsx+expr,"Guideline: about 50% needs, 30% wants, 20% saving and extra debt payments. You're at {percent(cf.needsShare)}/{"" ""}{percent(cf.wantsShare)}/ {percent(Math.max(0, cf.surplus}.",,SAFE,
+P172,pages/Overview.tsx,134,jsx,"Guideline: about 50% needs, 30% wants, 20% saving and extra debt payments. You're at",,SAFE,
+P173,pages/ProfileEditor.tsx,25,jsx,Your numbers,,SAFE,
+P174,pages/ProfileEditor.tsx,27,jsx,Changes are encrypted on this device and saved automatically.,security claim,SAFE,"screened, judged safe"
+P175,pages/ProfileEditor.tsx,33,jsx,About you,,SAFE,
+P176,pages/ProfileEditor.tsx,36,string,Target retirement age,,SAFE,
+P177,pages/ProfileEditor.tsx,39,string,Income stability,,SAFE,
+P178,pages/ProfileEditor.tsx,42,string,Stable (salaried),,SAFE,
+P179,pages/ProfileEditor.tsx,43,string,"Variable (freelance, commission)",,SAFE,
+P180,pages/ProfileEditor.tsx,53,string,Monthly take-home pay,,SAFE,
+P181,pages/ProfileEditor.tsx,53,string,After taxes and payroll deductions.,,SAFE,
+P182,pages/ProfileEditor.tsx,54,string,Gross annual salary,,SAFE,
+P183,pages/ProfileEditor.tsx,54,string,Used for employer-match math.,retirement-plan action,SAFE,"screened, judged safe"
+P184,pages/ProfileEditor.tsx,59,string,Monthly expenses,,SAFE,
+P185,pages/ProfileEditor.tsx,60,template,"{money(total(profile.expenses, }/mo",,SAFE,
+P186,pages/ProfileEditor.tsx,61,string,"Add rent, groceries, utilities, subscriptions…",,SAFE,
+P187,pages/ProfileEditor.tsx,85,string,"Add checking, savings, brokerage and retirement accounts.",,SAFE,
+P188,pages/ProfileEditor.tsx,96,string,Cash / savings,,SAFE,
+P189,pages/ProfileEditor.tsx,97,string,Taxable investment,securities-adjacent,SAFE,"screened, judged safe"
+P190,pages/ProfileEditor.tsx,110,string,"Add credit cards, loans and lines of credit.",,SAFE,
+P191,pages/ProfileEditor.tsx,118,string,Min. payment,,SAFE,
+P192,pages/ProfileEditor.tsx,125,string,Savings goals,,SAFE,
+P193,pages/ProfileEditor.tsx,126,template,"{profile.goals.length} goal{profile.goals.length === 1 ? ""}",,SAFE,
+P194,pages/ProfileEditor.tsx,127,string,"A home down payment, a car, a sabbatical…",,SAFE,
+P195,pages/ProfileEditor.tsx,138,string,Saved so far,,SAFE,
+P196,pages/ProfileEditor.tsx,139,string,Target date,,SAFE,
+P197,pages/RetirementPlanner.tsx,23,template,Your money lasts to {r.planToAge} in {percent(sim.successProbability} of simulated markets.,projection,COUNSEL,M2/M5
+P198,pages/RetirementPlanner.tsx,24,string,Plan your retirement,,SAFE,
+P199,pages/RetirementPlanner.tsx,26,jsx+expr,"Tested against every US market history from {sim.source.firstYear}to {sim.source.lastYear}(stocks, bonds and inflation), in today's dollars. A plan counts as on track at {percent(TARGET_SUCCESS)}or better.",securities-adjacent,SAFE,"screened, judged safe"
+P200,pages/RetirementPlanner.tsx,27,jsx,Tested against every US market history from,,SAFE,
+P201,pages/RetirementPlanner.tsx,27,jsx,"(stocks, bonds and inflation), in today's dollars. A plan counts as on track at",securities-adjacent,SAFE,"screened, judged safe"
+P202,pages/RetirementPlanner.tsx,28,jsx,or better.,,SAFE,
+P203,pages/RetirementPlanner.tsx,35,jsx+expr,Chance money lasts to {r.planToAge},,SAFE,
+P204,pages/RetirementPlanner.tsx,35,jsx,Chance money lasts to,,SAFE,
+P205,pages/RetirementPlanner.tsx,37,jsx+expr,{sim.paths.toLocaleString()}simulated paths (5-year blocks of real history),,SAFE,
+P206,pages/RetirementPlanner.tsx,37,jsx,simulated paths (5-year blocks of real history),,SAFE,
+P207,pages/RetirementPlanner.tsx,40,jsx,Actual US start years that worked,,SAFE,
+P208,pages/RetirementPlanner.tsx,44,template,"Worst: starting in {sim.worstCohorts[0].startYear}, money ran out at {sim.worstCohorts[0].depletedAt}",,SAFE,
+P209,pages/RetirementPlanner.tsx,45,string,Each year since 1928 as a starting point,,SAFE,
+P210,pages/RetirementPlanner.tsx,49,jsx+expr,To reach {percent(TARGET_SUCCESS)},,SAFE,
+P211,pages/RetirementPlanner.tsx,49,jsx,To reach,,SAFE,
+P212,pages/RetirementPlanner.tsx,51,string,Not by saving alone,,SAFE,
+P213,pages/RetirementPlanner.tsx,53,jsx+expr,"Saving {percent(rp.savingsRate, 1)}of gross incl. match ({money(rp.monthlyContribution)}/mo)",retirement-plan action,SAFE,"screened, judged safe"
+P214,pages/RetirementPlanner.tsx,54,jsx,of gross incl. match (,retirement-plan action,SAFE,"screened, judged safe"
+P215,pages/RetirementPlanner.tsx,61,jsx,Range of outcomes,,SAFE,
+P216,pages/RetirementPlanner.tsx,62,jsx,Balance in today's dollars,,SAFE,
+P217,pages/RetirementPlanner.tsx,65,string,"Retirement balance by age: 10th, 50th and 90th percentile of simulated outcomes",,SAFE,
+P218,pages/RetirementPlanner.tsx,71,string,Good markets (90th),,SAFE,
+P219,pages/RetirementPlanner.tsx,72,string,Typical (median),,SAFE,
+P220,pages/RetirementPlanner.tsx,73,string,Poor markets (10th),,SAFE,
+P221,pages/RetirementPlanner.tsx,76,jsx+expr,"Median balance at {profile.about.retirementAge}: {money(sim.atRetirement.p50)}(10th–90th percentile {money(sim.atRetirement.p10)}–{"" ""}{money(sim.atRetirement.p90)}). For reference, the 4% rule of thumb would suggest {money(rp.ruleOfThumbNestEgg)}.",,SAFE,
+P222,pages/RetirementPlanner.tsx,77,jsx,Median balance at,,SAFE,
+P223,pages/RetirementPlanner.tsx,77,jsx,(10th–90th percentile,,SAFE,
+P224,pages/RetirementPlanner.tsx,78,jsx,"). For reference, the 4% rule of thumb would suggest",,SAFE,
+P225,pages/RetirementPlanner.tsx,83,jsx,Your assumptions,,SAFE,
+P226,pages/RetirementPlanner.tsx,85,string,Your contribution (% of salary),retirement-plan action,SAFE,"screened, judged safe"
+P227,pages/RetirementPlanner.tsx,86,string,Employer match up to (% of salary),retirement-plan action,SAFE,"screened, judged safe"
+P228,pages/RetirementPlanner.tsx,87,string,Other retirement saving (monthly),,SAFE,
+P229,pages/RetirementPlanner.tsx,87,string,IRA or other accounts.,retirement-plan action,SAFE,"screened, judged safe"
+P230,pages/RetirementPlanner.tsx,88,string,Desired retirement spending (yearly),,SAFE,
+P231,pages/RetirementPlanner.tsx,88,string,In today's dollars.,,SAFE,
+P232,pages/RetirementPlanner.tsx,89,string,Guaranteed income (yearly),guarantee,SAFE,"screened, judged safe"
+P233,pages/RetirementPlanner.tsx,89,string,"Pension, Social Security estimate.",,SAFE,
+P234,pages/RetirementPlanner.tsx,91,string,Your current stock allocation,securities-adjacent,COUNSEL,M3: allocation is an input only; confirm the input-only design keeps this outside 'specific investment advice' (IA-1092)
+P235,pages/RetirementPlanner.tsx,96,string,Enter what you hold today; the rest is treated as Treasury bonds. WellStack doesn't recommend an allocation.,recommendation wording; securities-adjacent,SAFE,M3 disclosure
+P236,pages/RetirementPlanner.tsx,98,string,Plan for money to last to age,projection,SAFE,"screened, judged safe"
+P237,pages/RetirementPlanner.tsx,100,jsx+expr,"Past returns don't guarantee future ones. The simulation ignores taxes, fees and changes in spending over retirement; treat it as a range, not a promise. Data: {sim.source.name}.",guarantee,SAFE,"screened, judged safe"
+P238,pages/RetirementPlanner.tsx,101,jsx,"Past returns don't guarantee future ones. The simulation ignores taxes, fees and changes in spending over retirement; treat it as a range, not a promise. Data:",guarantee,SAFE,"screened, judged safe"
+P239,pages/SecurityCenter.tsx,41,jsx,Your vault,,SAFE,
+P240,pages/SecurityCenter.tsx,49,jsx,Vault encryption,security claim,SAFE,"screened, judged safe"
+P241,pages/SecurityCenter.tsx,50,jsx,AES-256-GCM · random 96-bit nonce per save · 1 KiB padding,,SAFE,
+P242,pages/SecurityCenter.tsx,56,jsx,Key derivation,,SAFE,
+P243,pages/SecurityCenter.tsx,57,jsx+expr,"Password (PBKDF2-SHA256 · {kdfInfo ? kdfInfo.iterations.t}iterations) + 160-bit Secret Key, combined with HKDF",,SAFE,
+P244,pages/SecurityCenter.tsx,57,jsx,Password (PBKDF2-SHA256 ·,,SAFE,
+P245,pages/SecurityCenter.tsx,57,jsx,"iterations) + 160-bit Secret Key, combined with HKDF",,SAFE,
+P246,pages/SecurityCenter.tsx,63,jsx,Server knowledge,,SAFE,
+P247,pages/SecurityCenter.tsx,64,jsx,Ciphertext and a verifier that can't be used to test password guesses without your Secret Key,security claim,SAFE,"screened, judged safe"
+P248,pages/SecurityCenter.tsx,71,jsx,Keys held in memory as non-extractable CryptoKeys; wiped on lock,,SAFE,
+P249,pages/SecurityCenter.tsx,76,string,Auto-lock after inactivity,,SAFE,
+P250,pages/SecurityCenter.tsx,78,template,{v} minutes,,SAFE,
+P251,pages/SecurityCenter.tsx,101,string,New passwords don't match.,retirement-plan action,SAFE,"screened, judged safe"
+P252,pages/SecurityCenter.tsx,107,string,Password changed. Your data key was re-wrapped and other sessions were signed out.,,SAFE,
+P253,pages/SecurityCenter.tsx,112,jsx,Change password,,SAFE,
+P254,pages/SecurityCenter.tsx,113,jsx,Your data isn't re-encrypted — only the key that unlocks it is re-wrapped under your new password.,security claim,SAFE,"screened, judged safe"
+P255,pages/SecurityCenter.tsx,115,string,Current password,,SAFE,
+P256,pages/SecurityCenter.tsx,117,string,Confirm new password,,SAFE,
+P257,pages/SecurityCenter.tsx,134,string,Your new recovery key,,SAFE,
+P258,pages/SecurityCenter.tsx,149,jsx,"Lost your recovery key, or worried it was exposed? Generate a new one. The old key stops working immediately.",,SAFE,
+P259,pages/SecurityCenter.tsx,151,string,Confirm with your password,,SAFE,
+P260,pages/SecurityCenter.tsx,155,string,Generate new recovery key,,SAFE,
+P261,pages/SecurityCenter.tsx,166,template,wellstack-export-{new Date().toISOString().slice}.json,,SAFE,
+P262,pages/SecurityCenter.tsx,173,string,That file isn't a WellStack export.,,SAFE,
+P263,pages/SecurityCenter.tsx,176,string,Imported. Your vault has been re-encrypted with the imported data.,security claim,SAFE,"screened, judged safe"
+P264,pages/SecurityCenter.tsx,180,jsx,Your data,,SAFE,
+P265,pages/SecurityCenter.tsx,182,jsx,Export a readable copy of your profile.,,SAFE,
+P266,pages/SecurityCenter.tsx,182,jsx,The export is not encrypted,security claim,SAFE,"screened, judged safe"
+P267,pages/SecurityCenter.tsx,182,jsx,— store it somewhere you trust and delete it when done.,,SAFE,
+P268,pages/SecurityCenter.tsx,186,jsx,Export JSON,,SAFE,
+P269,pages/SecurityCenter.tsx,189,jsx,Import JSON,,SAFE,
+P270,pages/SecurityCenter.tsx,210,jsx,Delete account,,SAFE,
+P271,pages/SecurityCenter.tsx,211,jsx,Permanently deletes your account and encrypted vault from our servers. This can't be undone.,security claim,SAFE,"screened, judged safe"
+P272,pages/SecurityCenter.tsx,213,template,Type “{username}” to confirm,,SAFE,
+P273,pages/SecurityCenter.tsx,218,string,Delete account permanently,,SAFE,
+P274,pages/SecurityCenter.tsx,230,jsx+expr,"Needed with your password to sign in on a new device. {remembered ? ""This device reme}",,SAFE,
+P275,pages/SecurityCenter.tsx,231,jsx,Needed with your password to sign in on a new device.,,SAFE,
+P276,pages/SecurityCenter.tsx,231,string,This device remembers it.,,SAFE,
+P277,pages/SecurityCenter.tsx,231,string,This device does not remember it.,,SAFE,
+P278,pages/SecurityCenter.tsx,241,jsx+expr,"{shown ? ""Hide"" : ""Show""}Secret Key",,SAFE,
+P279,pages/SecurityCenter.tsx,252,jsx,Forget on this device,,SAFE,
+P280,pages/SecurityCenter.tsx,262,jsx,Remember on this device,,SAFE,
+P281,components/charts.tsx,52,jsx,Not enough data to chart yet.,,SAFE,
+P282,components/charts.tsx,144,template,{(sx(hover) / W) * 100}%,,SAFE,
+P283,components/charts.tsx,174,template,{s.label} {format(s.value)},,SAFE,
+P284,components/charts.tsx,184,jsx+expr,{format(s.value)}· {Math.round((s.value / sum) * 1}%,,SAFE,
+P285,components/charts.tsx,197,jsx+expr,{sum > 0 ? Math.round((s.value }%,,SAFE,
+P286,components/charts.tsx,210,template,{v * 100}%,,SAFE,
+P287,components/charts.tsx,224,template,{(score / 100) * c} {c},,SAFE,
+P288,components/charts.tsx,224,string,rotate(-90 60 60),,SAFE,
+P289,engine/advisor.ts,334,template,{Math.round(n * 100)}%,,SAFE,
+P290,engine/advisor.ts,355,string,Add your income to get a plan,,SAFE,
+P291,engine/advisor.ts,356,string,WellStack needs your monthly take-home pay to size every recommendation.,recommendation wording,SAFE,"screened, judged safe"
+P292,engine/advisor.ts,357,string,Open Profile and enter your monthly net income and expenses.,,SAFE,
+P293,engine/advisor.ts,363,template,You're spending {fmt(-cf.surplus)} more than you earn each month,,SAFE,
+P294,engine/advisor.ts,364,template,Needs and debt minimums take {pct(cf.needsShare)} of take-home pay and wants take {pct(cf.wantsShare)}. Closing this gap comes before any other goal.,,SAFE,
+P295,engine/advisor.ts,367,template,Trim {fmt(-cf.surplus)} from discretionary spending (currently {fmt(cf.wants)}/mo).,,SAFE,
+P296,engine/advisor.ts,368,template,Cutting all wants ({fmt(cf.wants)}) isn't enough — review fixed costs or raise income.,,SAFE,
+P297,engine/advisor.ts,380,string,Build a starter emergency fund,securities-adjacent,SAFE,"screened, judged safe"
+P298,engine/advisor.ts,381,template,You have {fmt(ef.liquid)} in cash — less than one month of essentials ({fmt(ef.essentialMonthly)}). A cushion keeps a surprise bill from landing on a credit card.,,SAFE,
+P299,engine/advisor.ts,382,template,"Set aside {fmt(starterGap)} in an insured savings account{monthly > 0 ? `, about ${fmt(m}.",,SAFE,
+P300,engine/advisor.ts,382,template,", about {fmt(monthly)}/mo",,SAFE,
+P301,engine/advisor.ts,404,template,You may be leaving {fmt(missedAnnual)}/yr of employer match unclaimed,retirement-plan action,COUNSEL,M1
+P302,engine/advisor.ts,405,template,"Based on what you entered, your employer matches contributions up to {r.employerMatchPct}% of salary and you contribute {r.contributionPct}%. Each matched dollar doubles your contribution before any investment return — check your plan's vesting schedule, since unvested match is lost if you leave.",securities-adjacent; retirement-plan action,SAFE,"screened, judged safe"
+P303,engine/advisor.ts,406,template,"Contributing {r.employerMatchPct}% instead of {r.contributionPct}% would capture the full match, costing about {fmt(takeHomeCost)}/mo of take-home pay.",retirement-plan action,COUNSEL,M1: individualized contribution-rate recommendation for a plan that invests in securities
+P304,engine/advisor.ts,426,template,Pay down {fmt(total)} of high-interest debt,,SAFE,debt guidance is not securities advice; see M6 on credit counseling
+P305,engine/advisor.ts,427,template,"{highInterest.map((d) => `${d.n} {highInterest.length === 1 ? ""c} about {fmt(monthlyInterest)} in interest every month. Each dollar paid down saves that rate for certain; investment returns carry no such certainty.",securities-adjacent; absolute claim,SAFE-REWRITTEN,was 'a guaranteed return no investment can promise'
+P306,engine/advisor.ts,427,template,{d.name} ({d.apr}%),,SAFE,
+P307,engine/advisor.ts,429,string,Your payments don't cover the interest — contact the lender about hardship options or consolidation.,,SAFE,
+P308,engine/advisor.ts,431,template,"Minimum payments alone don't cover the interest, so the balance is growing. Once the steps above are funded, send every spare dollar to {highInterest[0].name}; at your full surplus it's gone in about {capacity.months} months.",,SAFE,
+P309,engine/advisor.ts,432,template,"Use the avalanche method: minimums on everything, then every spare dollar to {highInterest[0].name}. Debt-free in {plan.months} months.",,SAFE,
+P310,engine/advisor.ts,444,template,Grow your emergency fund to {ef.targetMonths} months,securities-adjacent,SAFE,"screened, judged safe"
+P311,engine/advisor.ts,445,template,"You have {ef.monthsCovered.toFixed(1)} months of essentials saved. Given your {p.about.incomeStability} income{p.about.dependents ? "" and dep}, aim for {ef.targetMonths} months ({fmt(ef.target)}).",,SAFE,
+P312,engine/advisor.ts,448,template,Add {fmt(ef.gap)} — {fmt(monthly)}/mo gets you there in about a year.,,SAFE,
+P313,engine/advisor.ts,449,template,Add {fmt(ef.gap)} once the steps above are funded.,,SAFE,
+P314,engine/advisor.ts,457,template,{pct(rp.sim.successProbability)} of simulated market histories,projection,COUNSEL,M2/M5: performance-style projection; disclosure adequacy
+P315,engine/advisor.ts,462,string,Retirement spending looks sustainable,,SAFE,
+P316,engine/advisor.ts,462,string,Retirement savings look on track,,SAFE,
+P317,engine/advisor.ts,463,template,"{rp.yearsToRetirement <= 0 ? ""A}, your money lasts to age {r.planToAge} in {odds} (and in {pct(rp.sim.historicalSuccess)} of actual US start years since {rp.sim.source.firstYear}).",projection,SAFE,"screened, judged safe"
+P318,engine/advisor.ts,463,string,At your planned spending,,SAFE,
+P319,engine/advisor.ts,463,string,At your current saving rate,,SAFE,
+P320,engine/advisor.ts,466,string,"Re-check this once a year, and whenever your spending changes.",,SAFE,
+P321,engine/advisor.ts,467,string,"Keep contributing, and re-check this whenever your income, spending or goals change.",retirement-plan action,SAFE,"screened, judged safe"
+P322,engine/advisor.ts,480,template,Retirement: about {fmt(rp.monthlyGap)}/mo more to reach {pct(TARGET_SUCCESS)} odds,projection,COUNSEL,M2: individualized savings target driven by a securities-return simulation
+P323,engine/advisor.ts,482,string,Your planned retirement spending looks hard to sustain,,SAFE,
+P324,engine/advisor.ts,483,string,Retirement goal isn't reachable by saving alone,,SAFE,
+P325,engine/advisor.ts,486,template,"At your planned spending, your money lasts to age {r.planToAge} in {odds} ({pct(rp.sim.historicalSuccess)} of actual US start years).",projection,SAFE,"screened, judged safe"
+P326,engine/advisor.ts,487,template,"At your current pace, your money lasts to age {r.planToAge} in {odds} ({pct(rp.sim.historicalSuccess)} of actual US start years). You're saving {pct(rp.savingsRate)} of gross pay including match; 15% is a common benchmark.",retirement-plan action; projection,SAFE,"screened, judged safe"
+P327,engine/advisor.ts,489,string,"Once high-interest debt is gone, redirect those payments toward retirement saving.",,SAFE,
+P328,engine/advisor.ts,491,template,Saving about {fmt(rp.monthlyGap)}/mo more would raise the odds to {pct(TARGET_SUCCESS)}. Retiring later or planning to spend less also raises them.,projection,COUNSEL,M2
+P329,engine/advisor.ts,493,string,Planning to spend less raises the odds. A fee-only planner can review your retirement income options.,projection,COUNSEL,M7: referral wording; confirm no implied endorsement or arrangement
+P330,engine/advisor.ts,495,template,"Closing it by saving alone would take about {fmt(rp.monthlyGap)}/mo, more than your take-home pay. A later retirement age or lower planned spending are the levers that can.",,SAFE,
+P331,engine/advisor.ts,496,string,Consider a later retirement age or lower planned spending; then revisit how much to save.,,SAFE,
+P332,engine/advisor.ts,512,template,"{g.goal.name || ""Savings goal""}: {fmt(g.monthlyNeeded)}/mo keeps it on schedule",,SAFE,
+P333,engine/advisor.ts,512,string,Savings goal,,SAFE,
+P334,engine/advisor.ts,513,template,"{pct(g.progress)} funded, {g.monthsLeft} months to go.",,SAFE,
+P335,engine/advisor.ts,515,string,Automate this transfer the day after payday.,,SAFE,
+P336,engine/advisor.ts,516,string,This doesn't fit after higher priorities — consider a later date or a smaller target.,,SAFE,
+P337,engine/advisor.ts,527,template,Wants are {pct(cf.wantsShare)} of take-home pay,,SAFE,
+P338,engine/advisor.ts,528,string,The 50/30/20 guideline suggests about 30% for wants. Trimming here frees money for every goal above.,,SAFE,
+P339,engine/advisor.ts,529,template,Reducing wants to 30% frees {fmt(cf.wants - cf.income * 0.3}/mo.,,SAFE,
+P340,engine/types.ts,124,string,Utilities & phone,,SAFE,
+P341,engine/types.ts,127,string,Dining out,,SAFE,
+P342,engine/types.ts,129,string,Travel & fun,,SAFE,
+P343,engine/types.ts,133,string,High-yield savings,,SAFE,
+P344,engine/types.ts,137,string,Credit card,,SAFE,
+P345,engine/types.ts,138,string,Car loan,,SAFE,
+P346,engine/types.ts,139,string,Student loan,,SAFE,
+P347,engine/types.ts,141,string,Home down payment,,SAFE,
+P348,state/session.tsx,103,template,The server returned an older copy of your vault (v{vault.version}) than this device has already seen (v{seen}). Not loading it.,,SAFE,
+P349,state/session.tsx,148,string,"Username, password or Secret Key is incorrect.",,SAFE,
+P350,state/session.tsx,149,string,"Username or password is incorrect. If you recently recovered your account, enter your new Secret Key.",,SAFE,
+P351,state/session.tsx,215,string,Server stored the vault under an unexpected version.,,SAFE,
+P352,state/session.tsx,229,string,Your vault was changed on another device. We loaded the latest version — please re-apply your last edit.,,SAFE,
+P353,state/session.tsx,231,string,Your session expired. Sign in again to continue.,,SAFE,
+P354,state/session.tsx,234,string,Save failed.,,SAFE,
+P355,state/session.tsx,273,string,Current password is incorrect.,,SAFE,
+P356,state/session.tsx,315,string,Your account and encrypted vault were permanently deleted.,security claim,SAFE,"screened, judged safe"
+P357,state/session.tsx,329,string,Locked after inactivity to protect your data.,,SAFE,
+P358,state/session.tsx,372,string,useSession outside SessionProvider,,SAFE,
+P359,state/session.tsx,379,string,Vault is locked,,SAFE,
+P360,crypto/vault.ts,98,string,Unsupported key-derivation scheme,,SAFE,
+P361,crypto/vault.ts,100,string,The server sent unsafe key-derivation settings. Not signing in.,,SAFE,
+P362,crypto/vault.ts,161,string,That recovery key is not valid.,,SAFE,
+P363,crypto/vault.ts,178,string,That Secret Key is not valid.,,SAFE,
+P364,crypto/vault.ts,203,string,Unknown envelope format,,SAFE,
+P365,crypto/vault.ts,226,string,Could not unlock your encryption key.,security claim,SAFE,"screened, judged safe"
+P366,crypto/vault.ts,253,string,Vault failed its integrity check — it may have been tampered with or rolled back.,security claim,SAFE,"screened, judged safe"
+P367,api.ts,34,string,Can't reach WellStack. Check your connection.,security claim,SAFE,"screened, judged safe"
+P368,api.ts,39,string,Your session has ended. Please sign in again.,,SAFE,
+P369,api.ts,39,string,Too many attempts. Try again later.,,SAFE,
+P370,format.ts,12,template,{(n * 100).toFixed(digits)}%,,SAFE,
+P371,format.ts,19,template,{y} yr {m} mo,,SAFE,
