@@ -20,7 +20,7 @@ a real data provider, or marketing.
 | `8d910a1` | Read-only account linking: sandbox provider, encrypted tokens, sync sealed to the device key |
 | `79ace20` | The Owed app itself: mobile-first screens on the real engine, e2e extended to linking |
 | `6fe77e9` | Welcome screen, dark sign-in, contrast fixes, old shell removed |
-| next | Weekly streak, derived only from the Money Found log |
+| `b665c9b` | Weekly streak, derived only from the Money Found log |
 
 ## What a user can do now
 
