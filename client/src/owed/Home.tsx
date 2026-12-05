@@ -111,8 +111,9 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
         </section>
       )}
 
-      {profile.jobChange && !profile.jobChange.appliedAt && (() => {
+      {profile.jobChange && (() => {
         const stake = mf.open.filter((o) => o.code === "F15");
+        if (profile.jobChange.appliedAt && !stake.length) return null;
         const left = jobChangeChecklist(profile).filter((i) => !i.done).length;
         return (
           <button className="ow-link-card" onClick={() => go({ name: "jobchange" })}>

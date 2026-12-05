@@ -132,7 +132,7 @@ export function moneyCalendar(p: Profile, mf: MoneyFound, today: string): MoneyD
   }
 
   const jc = p.jobChange;
-  if (jc && !jc.appliedAt) {
+  if (jc) {
     const { lastDay, fsaBalance, employer } = jc.leaving;
     if (lastDay)
       out.push({
@@ -147,7 +147,7 @@ export function moneyCalendar(p: Profile, mf: MoneyFound, today: string): MoneyD
         target: { name: "jobchange" },
       });
     const { startDate, employer: neu } = jc.joining;
-    if (startDate)
+    if (startDate && !jc.appliedAt)
       out.push({
         id: "job-start",
         date: startDate,

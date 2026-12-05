@@ -22,7 +22,9 @@ export function startJobChange(today: string): JobChange {
 
 export function jobChangeOpportunities(p: Profile, today: string): Opportunity[] {
   const jc = p.jobChange;
-  if (!jc || jc.appliedAt) return [];
+  // Still shown after switching to the new job, until the old job's last day has passed:
+  // switching early must not hide money that's still at stake.
+  if (!jc) return [];
   const { lastDay, unvestedMatch, vestDate, fsaBalance } = jc.leaving;
   const out: Opportunity[] = [];
   if (unvestedMatch && unvestedMatch > 0 && vestDate && lastDay && lastDay >= today && vestDate > lastDay && daysBetween(lastDay, vestDate) <= VESTING_WINDOW_DAYS) {
@@ -49,7 +51,7 @@ export function jobChangeOpportunities(p: Profile, today: string): Opportunity[]
       status: "identified",
     });
   }
-  if (fsaBalance && fsaBalance > 0 && (!lastDay || lastDay >= today)) {
+  if (fsaBalance && fsaBalance > 0 && (lastDay ? lastDay >= today : !jc.appliedAt)) {
     out.push({
       key: "F15:fsa",
       code: "F15",

@@ -102,6 +102,15 @@ describe("switching to the new job", () => {
     // The new plan's unclaimed match is a new, open move.
     expect(mf.open.find((o) => o.key === "F1")).toBeTruthy();
   });
+  it("switching early keeps the old job's money at stake visible until the last day", () => {
+    const p = leaving({ lastDay: "2026-12-19", vestDate: "2027-01-15", unvestedMatch: 3100, fsaBalance: 640 }, { employer: "Beta" });
+    const n = applyNewJob(p, TODAY);
+    expect(jobChangeOpportunities(n, TODAY).map((o) => o.key).sort()).toEqual(["F15:fsa", "F15:vesting"]);
+    expect(jobChangeOpportunities(n, "2026-12-20")).toEqual([]);
+    // No last day given: an FSA reminder doesn't outlive the switch.
+    const noDay = applyNewJob(leaving({ fsaBalance: 640 }, { employer: "Beta" }), TODAY);
+    expect(jobChangeOpportunities(noDay, TODAY)).toEqual([]);
+  });
   it("survives a vault round trip", async () => {
     const { normalizeProfile } = await import("./types");
     const p = leaving({ fsaBalance: 640 });

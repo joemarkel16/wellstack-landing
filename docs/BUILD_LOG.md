@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 186 client + 24 server, passing |
+| Unit and property tests | 187 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -358,7 +358,8 @@ at once, and the moment they're most likely to look for help.
   under their own key, so the new job's unclaimed match shows as a new move rather than
   "already captured".
 - **Calendar.** Adds the last day (with the FSA reminder) and the start date.
-- **Checked.** 15 new tests (186 client tests in total). The e2e now runs a job change and
+- **Switching early.** If you switch Owed to the new job before your last day, the vesting and FSA moves, the Home card and the last-day date stay until that day passes. Without a last day, the FSA reminder ends at the switch.
+- **Checked.** 16 new tests (187 client tests in total). The e2e now runs a job change and
   confirms the employer name, the FSA move and the dates never reach the server in
   plaintext. An axe walk on a phone-sized screen found no violations.
 - **Caveat:** like everything since the spec, this was built ahead of the concierge audit;

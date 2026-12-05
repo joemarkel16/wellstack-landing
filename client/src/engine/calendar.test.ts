@@ -118,7 +118,9 @@ describe("job change dates", () => {
     expect(ev.find((e) => e.id === "job-last-day")).toMatchObject({ date: "2026-12-19", title: "Last day at Acme", target: { name: "jobchange" } });
     expect(ev.find((e) => e.id === "job-last-day")!.detail).toContain("$640");
     expect(ev.find((e) => e.id === "job-start")).toMatchObject({ date: "2027-01-04", title: "Start at Beta" });
-    p.jobChange.appliedAt = "2027-01-04";
-    expect(moneyCalendar(p, moneyFound(p, "2026-12-05"), "2026-12-05").some((e) => e.id.startsWith("job-"))).toBe(false);
+    p.jobChange.appliedAt = "2026-12-05";
+    const after = moneyCalendar(p, moneyFound(p, "2026-12-05"), "2026-12-05").map((e) => e.id);
+    expect(after).toContain("job-last-day");
+    expect(after).not.toContain("job-start");
   });
 });
