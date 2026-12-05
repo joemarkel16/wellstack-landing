@@ -101,14 +101,17 @@ export function Worth({ m, go }: { m: Model; go: Go }) {
 
       <Group title="Cash" items={cash} />
       <Group title="Investments and retirement" items={invest} />
-      {mf.info.length > 0 && (
+      {mf.info.some((i) => i.key !== "loan_plans") && (
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {mf.info.map((i) => (
+          {mf.info.filter((i) => i.key !== "loan_plans").map((i) => (
             <p key={i.key} className="ow-info"><b className="soft">{i.title}: {fmt(i.amount)}{i.key === "fees" ? " a year" : ""}.</b> {i.detail}</p>
           ))}
         </section>
       )}
       <Group title="What you owe" items={profile.debts} neg />
+      {mf.info.filter((i) => i.key === "loan_plans").map((i) => (
+        <p key={i.key} className="ow-info"><b className="soft">{i.title}.</b> {i.detail}</p>
+      ))}
 
       {profile.accounts.length + profile.debts.length === 0 && (
         <button className="ow-btn block" onClick={() => go({ name: "accounts" })}><Ico name="plus" /> Add your accounts</button>

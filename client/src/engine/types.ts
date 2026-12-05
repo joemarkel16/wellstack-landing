@@ -141,6 +141,12 @@ export interface Benefits {
   agi: number;
   /** Full-time student or claimed as a dependent: not eligible for the Saver's Credit. */
   studentOrDependent: boolean;
+  /** The user said their employer puts nothing into an HSA (stops asking). */
+  hsaNoEmployerDeposit?: boolean;
+  /** Whether the workplace plan matches student loan payments (SECURE 2.0 §110). */
+  studentLoanMatch?: "yes" | "no" | "unknown";
+  /** Enrolled in that program, so loan payments already earn the match. */
+  studentLoanMatchEnrolled?: boolean;
 }
 
 export interface Recurring {

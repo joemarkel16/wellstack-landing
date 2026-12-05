@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { employerMatchPct, fullMatchContributionPct, logFound, matchTiers } from "../engine/moneyFound";
+import { employerMatchPct, fullMatchContributionPct, logFound, matchTiers, studentLoanPaymentsYearly } from "../engine/moneyFound";
 import { fmt, type Model } from "./model";
 import { Back, Ico } from "./ui";
 import type { Go } from "./OwedApp";
@@ -9,7 +9,8 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
   const o = [...mf.open, ...mf.captured, ...mf.dismissed].find((x) => x.key === moveKey);
   const tiers = matchTiers(profile);
   const full = fullMatchContributionPct(tiers);
-  const [pct, setPct] = useState(Math.max(full, profile.retirement.contributionPct));
+  const loanPctEarly = profile.benefits.studentLoanMatch === "yes" && profile.income.grossAnnual > 0 ? (studentLoanPaymentsYearly(profile) / profile.income.grossAnnual) * 100 : 0;
+  const [pct, setPct] = useState(Math.max(Math.ceil(full - loanPctEarly - 0.05), profile.retirement.contributionPct));
 
   if (!o) {
     return (
@@ -22,7 +23,9 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
 
   const back = () => go(o.code === "F7" ? { name: "forgotten" } : { name: "home" });
   const salary = profile.income.grossAnnual;
-  const matchAt = (c: number) => (employerMatchPct(tiers, c) / 100) * salary;
+  // With a student-loan match, loan payments count toward the match as if they were contributions.
+  const loanPct = loanPctEarly;
+  const matchAt = (c: number) => (employerMatchPct(tiers, c + loanPct) / 100) * salary;
   const takeHomeCost = ((pct - profile.retirement.contributionPct) / 100) * salary / 12;
 
   const done = () => {
@@ -30,6 +33,7 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
       let next = { ...p, found: logFound(p.found, o, "captured", today) };
       // Where the profile holds the fact the move changes, record it, so the data agrees.
       if (o.code === "F1") next = { ...next, retirement: { ...next.retirement, contributionPct: pct } };
+      if (o.code === "F11") next = { ...next, benefits: { ...next.benefits, studentLoanMatch: "yes", studentLoanMatchEnrolled: true } };
       if (o.code === "F5") next = { ...next, benefits: { ...next.benefits, hsaOpened: true } };
       // An old plan found and back in view joins Worth as an account the user can keep updated.
       if (o.key.startsWith("F7:plan:")) {
@@ -84,7 +88,8 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
             <span className="muted">Take-home change (before tax savings)</span>
             <span>{fmt(-takeHomeCost)} a month</span>
           </div>
-          {pct < full && <p className="ow-notice">At {pct}% you leave {fmt(matchAt(full) - matchAt(pct))} a year of match unclaimed.</p>}
+          {loanPct > 0 && <p className="muted" style={{ fontSize: 13 }}>Includes your student loan payments, which your plan counts toward the match once you're enrolled.</p>}
+          {matchAt(full) - matchAt(pct) >= 1 && <p className="ow-notice">At {pct}% you leave {fmt(matchAt(full) - matchAt(pct))} a year of match unclaimed.</p>}
         </section>
       )}
 
@@ -108,7 +113,7 @@ export function Move({ m, moveKey, go, toast }: { m: Model; moveKey: string; go:
         {o.status === "identified" && (
           <>
             <button className="ow-btn block" onClick={done}>
-              <Ico name="check" /> {o.key.startsWith("F7:state:") ? "I've claimed it" : o.key.startsWith("F7:plan:") ? "It's back in view" : "I did this"}
+              <Ico name="check" /> {o.key.startsWith("F7:state:") ? "I've claimed it" : o.key.startsWith("F7:plan:") ? "It's back in view" : o.code === "F11" ? "I've enrolled" : "I did this"}
             </button>
             <button className="ow-btn ghost block" onClick={skip}>Not for me</button>
           </>

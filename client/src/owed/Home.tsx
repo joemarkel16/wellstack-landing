@@ -2,6 +2,7 @@ import { monthlyRecap, lastRecapMonth } from "../engine/recap";
 import { rhythm } from "../engine/streak";
 import { monthName } from "../engine/zeroDay";
 import { fmt, firstName, greeting, longDate, type Model } from "./model";
+import { Answer } from "./Answer";
 import { Ico } from "./ui";
 import type { Go } from "./OwedApp";
 
@@ -139,12 +140,7 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
       {mf.questions.length > 0 && (
         <section>
           <div className="ow-section-title"><span>One answer unlocks more</span></div>
-          {mf.questions.map((q) => (
-            <button key={q.code} className="ow-row" onClick={() => go({ name: "you", panel: "profile" })}>
-              <span className="l"><span>{q.prompt}</span></span>
-              <Ico name="chev" />
-            </button>
-          ))}
+          {mf.questions.map((q) => <Answer key={q.code + (q.ref ?? "")} q={q} m={m} />)}
         </section>
       )}
 

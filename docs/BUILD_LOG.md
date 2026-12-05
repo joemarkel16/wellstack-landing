@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 114 client + 21 server, passing |
+| Unit and property tests | 120 client + 21 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -138,6 +138,26 @@ under You.
   lostandfound.dol.gov and dol.gov. The three URLs and the $7,000 cash-out limit (SECURE 2.0
   §304) are from my knowledge, so `reference.ts` marks them secondary, and the app lists them
   under "About these figures" once you use the feature. Check them before launch.
+
+## Student loans (F11, plus a pointer)
+
+- **Student-loan match (F11).** Since 2024 a 401(k) can match student loan payments as if they
+  were contributions (SECURE 2.0 §110). Owed asks one question: "Does your plan offer it?" If
+  yes, the match the user is missing splits between F11 (earned by loan payments they already
+  make, no take-home cost) and F1 (the rest, earned by contributing more). A property test
+  checks that the two together never exceed the missed match. Maya's whole $1,860 moves to F11,
+  so her match no longer costs take-home pay. Enrolling confirms it.
+- **Repayment options: a pointer, not a number.** Anyone with student debt sees a note under
+  their loans in Worth pointing to the official Loan Simulator on studentaid.gov, including
+  Public Service Loan Forgiveness. Federal plans changed in 2025–26 and PRODUCT_SPEC defers
+  comparisons until there's a dated rule table, so Owed doesn't estimate them.
+- **Fixed on the way:**
+  - The "One answer unlocks more" questions sent people to a profile editor that had no
+    benefits fields, so the HSA question couldn't be answered. All questions (savings rate,
+    spending, HSA deposit, student-loan match) are now answered in place on Home, and the HSA
+    one accepts "None".
+  - A latent bug read the item code from the key's first two characters, so F11 would have been
+    filed as F1.
 
 ## Suggested next steps
 

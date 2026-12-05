@@ -41,6 +41,7 @@ source. They must never be hard-coded.
 | F7 | **Forgotten money** | Unclaimed property an official state search shows, and balances left in old workplace plans. One-time, counted once; nothing counted before a search shows an amount. Plans: options described, rollover never recommended | user searches on official sites (NAUPA multi-state search and state directory; DOL Retirement Savings Lost and Found); Owed never sees the search | Safe (state); M1 counsel (old plans) |
 | F8 | **Earning power** | Gap between pay and the median for the user's occupation and metro (BLS wage data). **Shown, never added to Money Found**, because it's speculative | occupation, metro, salary | Earnings claims (G-8) |
 | F9 | Owned stuff: resale, renting out a car or spare room | Ranges with platform fees, insurance, wear and taxes shown. **Counted only once captured** | opt-in | Earnings claims (G-8); insurance (G-6) |
+| F11 | **Student-loan match** | Employer match earned by treating student loan payments as contributions (SECURE 2.0 §110). Shares one pool with F1, so F1 + F11 never exceed the missed match. Counted only after the user says the plan offers it; confirmed by enrolling | one question; student debts' minimums | M1 counsel (plan feature) |
 | F10 | Insurance re-shop | Generic "compare quotes" only. Names no carrier | — | Producer licensing (G-6) |
 
 ### Honesty rules for the Money Found number (non-negotiable; FTC substantiation, G-10)

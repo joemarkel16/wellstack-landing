@@ -49,7 +49,7 @@ describe("Money Found on the example member", () => {
     expect(mf.open.some((o) => o.code === "F6")).toBe(false);
   });
   it("reports investment facts without counting them", () => {
-    expect(mf.info.map((i) => i.key).sort()).toEqual(["fees", "uninvested_cash"]);
+    expect(mf.info.map((i) => i.key).sort()).toEqual(["fees", "loan_plans", "uninvested_cash"]);
     const without = firstJobProfile();
     without.accounts = without.accounts.map((a) => ({ ...a, holdings: undefined }));
     expect(moneyFound(without, TODAY).totals).toEqual(mf.totals);

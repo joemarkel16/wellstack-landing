@@ -26,7 +26,7 @@ import type { Account, Debt, FoundEntry, FoundStatus, MatchTier, Profile } from 
  * advice (REGULATORY_MEMO, COUNSEL_QUESTIONS C2).
  */
 
-export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7";
+export type OpportunityCode = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F11";
 
 export interface Opportunity {
   /** Stable key, matched against the Money Found log. */
@@ -56,10 +56,12 @@ export interface Opportunity {
 export interface Question {
   code: OpportunityCode;
   prompt: string;
+  /** What the answer applies to, e.g. the account id for F2. */
+  ref?: string;
 }
 
 export interface InfoItem {
-  key: "fees" | "uninvested_cash";
+  key: "fees" | "uninvested_cash" | "loan_plans";
   title: string;
   amount: number;
   detail: string;
@@ -116,15 +118,50 @@ export function fullMatchContributionPct(tiers: MatchTier[]): number {
   return tiers.reduce((m, t) => Math.max(m, t.upToPct), 0);
 }
 
-function f1(p: Profile): Opportunity | null {
+/** Yearly student loan payments, at the minimums: what a student-loan match program can count. */
+export function studentLoanPaymentsYearly(p: Profile): number {
+  return sum(p.debts.filter((d) => d.kind === "student" && d.balance > 0).map((d) => minPayment(d) * 12));
+}
+
+/**
+ * The contribution, percent of pay, that the match currently sees. With a student-loan match the
+ * plan treats loan payments as contributions, so they count toward the match too.
+ */
+function loanPctOfPay(p: Profile): number {
+  return p.income.grossAnnual > 0 ? (studentLoanPaymentsYearly(p) / p.income.grossAnnual) * 100 : 0;
+}
+
+/**
+ * F1 and F11 share one pool: the match the user isn't getting. F11 is the part their loan
+ * payments can earn through a student-loan match (no take-home cost); F1 is the rest, earned by
+ * contributing more. Together they never exceed the missed match.
+ */
+function matchSplit(p: Profile) {
   const tiers = matchTiers(p);
-  const salary = p.income.grossAnnual;
   const c = p.retirement.contributionPct;
-  if (!tiers.length || salary <= 0) return null;
   const full = fullMatchContributionPct(tiers);
-  const missedPct = employerMatchPct(tiers, full) - employerMatchPct(tiers, c);
-  if (missedPct <= 0) return null;
-  const amount = (missedPct / 100) * salary;
+  const slm = p.benefits.studentLoanMatch === "yes";
+  const loanPct = slm ? loanPctOfPay(p) : 0;
+  const viaLoans = Math.min(full, c + loanPct);
+  const enrolled = slm && !!p.benefits.studentLoanMatchEnrolled;
+  const salary = p.income.grossAnnual;
+  const m = (x: number) => (employerMatchPct(tiers, x) / 100) * salary;
+  return {
+    tiers, c, full, loanPct, enrolled, salary,
+    /** Match the loan route adds (zero once enrolled: it's already earned). */
+    f11: slm && !enrolled ? m(viaLoans) - m(c) : 0,
+    /** Match still missing after the loan route. */
+    f1: m(full) - m(slm ? viaLoans : c),
+    /** Contribution that, with loan payments counted, earns the full match. */
+    // Small tolerance so rounding noise in loan payments doesn't add a whole percent.
+    neededPct: slm ? Math.max(c, Math.ceil(full - loanPct - 0.05)) : full,
+  };
+}
+
+function f1(p: Profile): Opportunity | null {
+  const { tiers, c, full, salary, f1: amount, neededPct, loanPct } = matchSplit(p);
+  if (!tiers.length || salary <= 0 || amount < 1) return null;
+  const slm = p.benefits.studentLoanMatch === "yes";
   return {
     key: "F1",
     code: "F1",
@@ -135,17 +172,71 @@ function f1(p: Profile): Opportunity | null {
     confidence: p.retirement.matchTiers.length || p.retirement.employerMatchPct ? "high" : "medium",
     steps: [
       "Open your benefits site and find your 401(k) contribution setting.",
-      `Change it from ${c}% to ${full}% of pay.`,
+      `Change it from ${c}% to ${neededPct}% of pay.`,
       "Check your plan's vesting schedule: match that hasn't vested can stay behind if you leave.",
     ],
     assumptions: [
       `Salary ${dollars(salary)} before tax.`,
       `Match formula: ${tiers.map((t) => `${Math.round(t.rate * 100)}% up to ${t.upToPct}% of pay`).join(", then ")}.`,
+      ...(slm ? [`Your student loan payments (about ${loanPct.toFixed(1)}% of pay) count toward the match too, so you need ${neededPct}%, not ${full}%.`] : []),
       "Counts only the employer's extra dollars, not your own contribution or investment growth.",
     ],
     guardrail: "M1 (counsel): contribution-rate suggestion",
     status: "identified",
   };
+}
+
+// ---------- F11: student-loan match ----------
+
+function f11(p: Profile, questions: Question[]): Opportunity | null {
+  const tiers = matchTiers(p);
+  const loans = studentLoanPaymentsYearly(p);
+  if (!tiers.length || p.income.grossAnnual <= 0 || loans <= 0) return null;
+  if (p.retirement.contributionPct >= fullMatchContributionPct(tiers)) return null;
+  const answer = p.benefits.studentLoanMatch ?? "unknown";
+  if (answer === "unknown") {
+    questions.push({ code: "F11", prompt: "Does your 401(k) match student loan payments? Many plans can now." });
+    return null;
+  }
+  const { f11: amount, loanPct } = matchSplit(p);
+  if (answer !== "yes" || amount < 1) return null;
+  return {
+    key: "F11",
+    code: "F11",
+    title: "Get your employer match from your student loan payments",
+    doneTitle: "Enrolled in your student-loan match",
+    amount: round(amount),
+    cadence: "yearly",
+    effort: "15 minutes",
+    confidence: "medium",
+    steps: [
+      "On your benefits site, find the student loan match (sometimes called a qualified student loan payment program).",
+      "Enroll, and certify your loan payments when the plan asks, usually once a year.",
+      "Keep paying your loans as usual. The match goes into your 401(k) without changing your take-home pay.",
+    ],
+    assumptions: [
+      `Your student loan minimums, ${dollars(loans)} a year (about ${loanPct.toFixed(1)}% of pay), counted as if they were contributions.`,
+      "Plans set their own rules: which loans qualify, how often you certify, and when the match is deposited. Check yours.",
+      "Counts only match you aren't getting now. If you also raise your contribution, the rest shows under the employer match move.",
+    ],
+    guardrail: "M1 (counsel): plan feature, no loan or investment advice",
+    status: "identified",
+  };
+}
+
+/** Federal repayment options are information only: the rules change often and are not valued here. */
+function loanPlanInfo(p: Profile): InfoItem[] {
+  const student = p.debts.filter((d) => d.kind === "student" && d.balance > 0);
+  if (!student.length) return [];
+  return [
+    {
+      key: "loan_plans",
+      title: "Student loan repayment options",
+      amount: 0,
+      detail:
+        "If any of your loans are federal, the official Loan Simulator on studentaid.gov compares the repayment plans you qualify for, including income-driven ones, and Public Service Loan Forgiveness if you work for government or a nonprofit. The rules changed in 2025 and 2026, so we don't estimate these.",
+    },
+  ];
 }
 
 // ---------- F2: idle cash ----------
@@ -183,7 +274,7 @@ function f2(p: Profile, questions: Question[]): Opportunity | null {
     if (excess <= 0) continue;
     if (apy === undefined) {
       if (!questions.some((q) => q.code === "F2"))
-        questions.push({ code: "F2", prompt: `What interest rate does ${a.name || "your savings"} pay?` });
+        questions.push({ code: "F2", prompt: `What interest rate does ${a.name || "your savings"} pay?`, ref: a.id });
       continue;
     }
     // Only count a gap worth acting on; within half a point is noise.
@@ -334,6 +425,7 @@ function f5(p: Profile, questions: Question[]): Opportunity | null {
   const b = p.benefits;
   if (!b.hsaEligible || b.hsaOpened) return null;
   if (b.employerHsaAnnual <= 0) {
+    if (b.hsaNoEmployerDeposit) return null;
     questions.push({ code: "F5", prompt: "Does your employer put money into an HSA if you open one? How much a year?" });
     return null;
   }
@@ -423,7 +515,7 @@ function addDays(iso: string, days: number) {
 export function moneyFound(p: Profile, today: string): MoneyFound {
   const questions: Question[] = [];
   const detected = [
-    ...[f1(p), f2(p, questions), f3(p, questions), f4(p), f5(p, questions)].filter((o): o is Opportunity => !!o),
+    ...[f1(p), f11(p, questions), f2(p, questions), f3(p, questions), f4(p), f5(p, questions)].filter((o): o is Opportunity => !!o),
     ...forgottenOpportunities(p),
   ];
   const log = new Map(p.found.map((e) => [e.key, e]));
@@ -446,8 +538,8 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
     if (e.status === "identified" && !confirmedByData(e.key, p)) continue;
     captured.push({
       key: e.key,
-      code: e.key.slice(0, 2) as OpportunityCode,
-      title: TITLES[e.key.slice(0, 2) as OpportunityCode] ?? e.key,
+      code: (e.key.split(":")[0] as OpportunityCode),
+      title: TITLES[(e.key.split(":")[0] as OpportunityCode)] ?? e.key,
       amount: e.annual,
       cadence: e.key.startsWith("F4") || e.key.startsWith("F7") ? "one_time" : "yearly",
       effort: "5 minutes",
@@ -488,7 +580,7 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
     },
     questions,
     searches: forgottenSearches(p, today),
-    info: investmentInfo(p),
+    info: [...investmentInfo(p), ...loanPlanInfo(p)],
     warnings,
   };
 }
@@ -497,9 +589,11 @@ export function moneyFound(p: Profile, today: string): MoneyFound {
 export function confirmedByData(key: string, p: Profile): boolean {
   if (key === "F1") {
     const tiers = matchTiers(p);
-    return tiers.length > 0 && p.retirement.contributionPct >= fullMatchContributionPct(tiers);
+    const loans = p.benefits.studentLoanMatch === "yes" && p.benefits.studentLoanMatchEnrolled ? loanPctOfPay(p) : 0;
+    return tiers.length > 0 && p.retirement.contributionPct + loans >= fullMatchContributionPct(tiers);
   }
   if (key === "F5") return p.benefits.hsaOpened;
+  if (key === "F11") return p.benefits.studentLoanMatch === "yes" && !!p.benefits.studentLoanMatchEnrolled;
   return false;
 }
 
@@ -511,6 +605,7 @@ const TITLES: Record<OpportunityCode, string> = {
   F5: "Opened your HSA",
   F6: "Cancelled a subscription",
   F7: "Found forgotten money",
+  F11: "Enrolled in your student-loan match",
 };
 
 /** Log changes: mark an item captured or dismissed, or record it as identified. */
