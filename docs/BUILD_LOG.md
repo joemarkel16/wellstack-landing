@@ -66,7 +66,7 @@ Full protocol: PROTOCOL §12.
 
 | Check | Result |
 |---|---|
-| Unit and property tests | 187 client + 24 server, passing |
+| Unit and property tests | 193 client + 24 server, passing |
 | Typecheck, production build | clean |
 | E2E in Chromium (`scripts/e2e.cjs`) | passes twice in a row; see below |
 | Cross-implementation crypto | the client opens blobs the server sealed; a wrong context, tampering or the wrong recipient are each rejected |
@@ -364,6 +364,38 @@ at once, and the moment they're most likely to look for help.
   plaintext. An axe walk on a phone-sized screen found no violations.
 - **Caveat:** like everything since the spec, this was built ahead of the concierge audit;
   the audit is still what decides whether these moves matter to real users.
+
+## When to get a pro
+
+From the positioning research: Owed sits between doing nothing and paying an advisor, so it
+should say plainly when a person is worth more than an app. Nothing here counts as Money Found.
+
+- **Signals from the user's own numbers, with round thresholds stated in the text:**
+  - **Nonprofit credit counselor (urgent).** Shown when the user is short each month with debt
+    payments due, or when card and personal loans exceed half of yearly pay. It warns that
+    debt settlement is not counseling. This is the only urgent signal; it shows on Home,
+    above the week's move (GUARDRAILS G-18, G-7).
+  - **Student loans.** With $50,000 or more owed, the user is pointed to their servicer and
+    studentaid.gov, which are free. It says plainly that paying someone to enroll in a
+    federal plan is paying for free paperwork.
+  - **Tax professional.** Shown for variable pay (it may be contract work with quarterly
+    estimated tax), an old 401(k) being moved, or education credits alongside children. It
+    names enrolled agents, CPAs and PTINs, and mentions free VITA sites.
+  - **Fee-only fiduciary planner, for one session.** Shown for an old-plan decision of
+    $50,000 or more, or $100,000 or more invested. It includes vetting questions (fiduciary
+    in writing, how they're paid, BrokerCheck, SEC adviser search, the CFP Board's list).
+  - **Estate attorney for a will.** Shown when someone depends on the user. It also says to
+    check beneficiaries, which override a will.
+- **Also on the screen:** a list of what nobody needs to pay for. It names kinds of
+  professional and never a firm, and says Owed is paid by no one it mentions.
+- **Checked.** 6 tests (193 client tests in total). An axe walk on a phone-sized screen
+  covered Home and the new screen, with no violations.
+- **Found while checking, not changed:** for someone short each month, the week's move is
+  still "claim your match", which lowers take-home pay. The counselor card now comes first,
+  but the match move itself doesn't look at cash flow. Whether it should step back in that
+  case is a product decision.
+- **Not verified from here:** the organisations and tools named (NFCC, VITA, BrokerCheck,
+  the SEC adviser search, the CFP Board's list) are well known, but no page was read.
 
 ## Suggested next steps
 

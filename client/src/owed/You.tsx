@@ -46,6 +46,7 @@ export function You({ m, go, panel, accent, setAccent }: { m: Model; go: Go; pan
     { label: "Money calendar", sub: "Tax dates, renewals, open enrollment", to: { name: "calendar" } },
     { label: "Changing jobs", sub: "What to do before you leave and after you start", to: { name: "jobchange" } },
     { label: "Recurring charges", sub: "Subscriptions, price rises, charges after cancelling", to: { name: "subscriptions" } },
+    { label: "When to get a pro", sub: "Where a person is worth more than an app", to: { name: "pro" } },
     { label: "Your numbers", sub: "Pay, spending, benefits, balances", to: { name: "you", panel: "profile" } },
     { label: "Debt payoff planner", sub: "Avalanche or snowball, month by month", to: { name: "you", panel: "debt" } },
     { label: "Retirement planner", sub: "Simulated against history", to: { name: "you", panel: "retirement" } },

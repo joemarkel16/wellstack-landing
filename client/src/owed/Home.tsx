@@ -4,6 +4,7 @@ import { monthName } from "../engine/zeroDay";
 import { fmt, firstName, greeting, longDate, type Model } from "./model";
 import { Answer } from "./Answer";
 import { jobChangeChecklist } from "../engine/jobChange";
+import { proSignals } from "../engine/pro";
 import { recurringTotals } from "../engine/spending";
 import { upcoming } from "./Calendar";
 import { Ico } from "./ui";
@@ -75,6 +76,22 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
           <div className="bottom"><span className="amt">Nothing leaves this device unencrypted</span><span className="go">Begin <Ico name="arrow" size={16} /></span></div>
         </button>
       )}
+
+      {/* In distress, the way to free help comes before any move (GUARDRAILS G-18). */}
+      {!empty && (() => {
+        const urgent = proSignals(profile).find((s) => s.level === "now");
+        if (!urgent) return null;
+        return (
+          <button className="ow-link-card" onClick={() => go({ name: "pro" })}>
+            <span className="ow-cal ow-cal-q ow-cal-warn" aria-hidden="true">!</span>
+            <span className="grow">
+              <span style={{ fontWeight: 500 }}>{urgent.title}</span>
+              <small>Free help exists for this. See why and how to find it.</small>
+            </span>
+            <Ico name="chev" />
+          </button>
+        );
+      })()}
 
       {top && (
         <button className="ow-move ow-in" onClick={() => go({ name: "move", key: top.key })}>

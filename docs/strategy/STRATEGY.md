@@ -44,6 +44,43 @@ proves that with a receipt.
 3. **No conflicts.** "We don't get paid when you open a card" is a reason to pay, and
    competitors funded by referrals can't copy it.
 
+## Why the gap exists: advice for young professionals (research, December 2026)
+
+The claim to test was "people need financial advisors less". The research points the other
+way: the need is there, but advisors aren't built for young people, who fill the gap with
+generic help.
+
+**Status of these figures:** every number below comes from search summaries of the reports.
+The Gallup and Cerulli pages couldn't be opened from the build session, and none of the
+primary reports has been read. Check each one in a browser before it goes into a pitch or
+onto the site.
+
+| Finding | Figure | Source | Checked |
+|---|---|---|---|
+| Advisors retiring | ~109,000 (37.5% of the industry) plan to retire within 10 years | Cerulli, Jan 2024, via InvestmentNews | No |
+| Projected shortage | 90,000–110,000 advisors by 2034 | McKinsey, using Cerulli data | No |
+| Counterpoint | The shortage story rests on an outdated headcount model | Wealth Management, 2026 | No |
+| Who advisors serve | 71% of households have under $100k to invest; 8% of advisors target them | Cerulli, 2016 (old, still the most cited) | No |
+| Wanting paid advice | 68% of affluent investors vs 33% of those under $100k in assets | Cerulli, 2025, via Yahoo Finance | No |
+| Where young people go | Of those who sought guidance, 14% of Gen Z and 21% of millennials used a professional (55% of boomers) | Gallup, 2026 | No |
+| AI and social media | ~1 in 4 Gen Z and millennials have used AI for financial guidance; 42% of under-30s get advice from social media | Gallup, 2026, via Fortune | No |
+| Main news source | 60% of Gen Z investors: social media; 21%: an advisor | Betterment, 2026, via InvestmentNews | No |
+
+**What it means for Owed** (if the figures hold):
+
+- **The gap is structural.** Young professionals are outside advisors' business model, not
+  outside the need.
+- **The competition is generic help.** Social media and chatbots answer in general; they
+  can't work from your own pay stub, match formula or statements, and they don't check
+  whether you fixed it. Owed's edge is a figure from your own numbers, plus follow-through.
+- **Positioning:** not "a cheaper advisor", but the help advisors don't offer at your stage.
+  It sits in between: for people who want to understand their money, and it says plainly
+  when a professional is worth it.
+- **What the product does about it** (built): "Why this works" on every move, visible
+  sources, the job-change flow, and a "when to get a pro" signal.
+- **For the audit to test:** whether young professionals want this help enough to act on it,
+  and whether leading with a found dollar figure beats leading with "advice".
+
 ## Pricing (to test, not decided)
 
 - **Annual: $79** (test $49 / $79 / $99). Monthly at $9.99 exists only as an anchor that
