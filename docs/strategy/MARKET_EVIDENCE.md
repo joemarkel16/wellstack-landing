@@ -31,11 +31,11 @@ The match and HSA are mostly one-time fixes.
 | Company | Evidence | Grade |
 |---|---|---|
 | Rocket Money | **$351M subscription revenue in 2025**, up from $267M (2024) and $179M (2023); **4.58M paying subscribers** at end-2025, up from 4.12M. Both from Rocket Companies' FY2025 Form 10-K: subscribers in MD&A "Key Performance Indicators"; subscription revenue in the revenue-recognition note ([10-K](https://www.sec.gov/Archives/edgar/data/1805284/000162828026013283/rkt-20251231.htm); [XBRL detail R51](https://www.sec.gov/Archives/edgar/data/1805284/000162828026013283/R51.htm)). That note labels the line "Subscription Revenue" without naming Rocket Money, but Rocket Money is the company's subscription business. A **$390M total** (with other fees) is reported by [an aggregator](https://tracenable.com/company/rocket-companies/revenue-by-business-segment) but wasn't found in the 10-K pages checked (December 2026); don't quote it. | A |
-| Monarch | **$100M ARR** in September 2026, from $60M at end-2025; 1M+ members; $850M valuation (May 2025) ([Sacra](https://sacra.com/research/monarch-money); [FF News](https://ffnews.com/news/monarch-hits-100m-in-arr-acquires-mbi-to-accelerate-next-phase-of-growth-1914dbc1)). Built on a $99-a-year subscription. | B |
+| Monarch | **$100M ARR**, announced by the company on Oct 1, 2026, alongside its acquisition of MBI (formerly HMBradley); reached in September per [Axios](https://www.axios.com/pro/fintech-deals/2026/10/01/personal-finance-monarch-hmbradley-100-million-arr); 1M+ members ([PR Newswire release](https://www.prnewswire.com/news-releases/monarch-hits-100m-in-arr-acquires-mbi-to-accelerate-next-phase-of-growth-302896004.html); [Monarch blog](https://www.monarch.com/blog/welcoming-MBI)). Self-reported by a private company, not audited. The **$60M at end-2025** is a [Sacra](https://sacra.com/c/monarch-money/) estimate only; don't quote it as fact. Built on a $99-a-year subscription. Checked December 2026 through search results; the release pages themselves couldn't be opened from the research environment. | B |
 | Cleo | **1.3M paying subscribers**, **$254M revenue** in 2025, but ~62% from cash advances, not subscriptions ([Cleo](https://web.meetcleo.com/2025-annual-report); [Sacra](https://sacra.com/c/cleo/)). | A / B |
 
 **What this says:** a subscription of around $80–$110 a year for a money app is a proven
-model: Monarch doubled in 2025. Rocket Money shows people pay for an app that *finds money*,
+model: Monarch says it passed $100M ARR in 2026. Rocket Money shows people pay for an app that *finds money*,
 which is closest to Owed.
 
 ## 3. Employers want this, and employees use it when it's offered
@@ -77,7 +77,7 @@ The data supports Owed as a venture **with two conditions**:
 1. **The money exists at scale and much of it recurs.** One in five eligible people miss the
    EITC every year, half of workers don't know the Saver's Credit exists, four in ten FSA
    holders forfeit every year, and young workers change jobs every ~3 years. Strong support.
-2. **People and employers pay.** Rocket Money ($351M in subscriptions, per its 10-K) and Monarch ($100M ARR) prove the
+2. **People and employers pay.** Rocket Money ($351M in subscriptions, per its 10-K) and Monarch ($100M ARR, self-reported) prove the
    consumer subscription; PwC, PNC and Alight show employer pull. Strong support.
 3. **But consumer unit economics are tight.** At $79 a year with typical renewal rates, Owed
    can afford only about $47 to win each customer. Either renewals must beat the category
