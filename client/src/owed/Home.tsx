@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { monthlyRecap, lastRecapMonth } from "../engine/recap";
 import { rhythm } from "../engine/streak";
 import { monthName } from "../engine/zeroDay";
@@ -12,9 +13,12 @@ import type { Go } from "./OwedApp";
 
 export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username: string; syncNote?: { text: string; bad?: boolean } }) {
   const { mf, zd, profile, today } = m;
+  const [later, setLater] = useState(0);
+  const [all, setAll] = useState(false);
   // A held move (for example, the match while the month doesn't balance) is never this week's move.
   const top = mf.open.find((o) => !o.held);
   const rest = mf.open.filter((o) => o !== top);
+  const restYearly = rest.reduce((t, o) => t + (o.cadence === "yearly" ? o.amount : 0), 0);
   const year = today.slice(0, 4);
   // Yearly and one-time money are never added together (honesty rule 5): the headline is yearly.
   const got = mf.totals.capturedYearly;
@@ -163,102 +167,99 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
         );
       })()}
 
-      {!empty && (() => {
-        const rt = recurringTotals(profile);
-        if (!rt.count && !rt.stillCharging.length) return null;
-        const rose = profile.recurring.filter((x) => x.status === "active" && x.previousMonthly !== undefined && x.previousMonthly < x.monthly).length;
+      {mf.questions.length > 0 && !mf.needsCheck && (() => {
+        // One question at a time: answering removes it; "Ask me later" moves to the next.
+        const n = mf.questions.length;
+        const i = later % n;
+        const q = mf.questions[i];
         return (
-          <button className="ow-link-card" onClick={() => go({ name: "subscriptions" })}>
-            <span className="ow-cal ow-cal-q" aria-hidden="true">↻</span>
-            <span className="grow">
-              <span style={{ fontWeight: 500 }}>
-                {rt.stillCharging.length ? `${rt.stillCharging[0].name} charged you after you cancelled` : `${fmt(rt.monthly)} a month on ${rt.count} recurring ${rt.count === 1 ? "charge" : "charges"}`}
-              </span>
-              <small>{rose ? `${rose} went up in price. Worth a look?` : "Keep what you use, cancel what you don't."}</small>
-            </span>
-            <Ico name="chev" />
-          </button>
-        );
-      })()}
-
-      {!empty && (() => {
-        const f = profile.forgotten;
-        const started = f.places.length + f.employers.length > 0;
-        const n = mf.searches.length;
-        if (started && n === 0) return null;
-        return (
-          <button className="ow-link-card" onClick={() => go({ name: "forgotten" })}>
-            <span className="ow-cal ow-cal-q" aria-hidden="true">?</span>
-            <span className="grow">
-              <span style={{ fontWeight: 500 }}>{started ? `${n} ${n === 1 ? "search" : "searches"} for forgotten money` : "Look for money in your name"}</span>
-              <small>{started ? "Free, on the official sites. A few minutes each." : "Unclaimed property and old 401(k)s. Free to search, free to claim."}</small>
-            </span>
-            <Ico name="chev" />
-          </button>
-        );
-      })()}
-
-      {recap && recap.change !== undefined && (
-        <button className="ow-link-card" onClick={() => go({ name: "recap", month: recap.month })}>
-          <span className="ow-cal" aria-hidden="true">{monthName(recap.month, true).slice(0, 3)}</span>
-          <span className="grow">
-            <span style={{ fontWeight: 500 }}>Your {monthName(recap.month).split(" ")[0]} recap</span>
-            <small className="tab">
-              Net worth {recap.change >= 0 ? "up" : "down"} {fmt(Math.abs(recap.change))}
-              {recap.bestYet ? ", your best month yet" : ""}
-            </small>
-          </span>
-          <Ico name="chev" />
-        </button>
-      )}
-
-      {zd.status !== "need_history" && !mf.needsCheck && (
-        <button className="ow-link-card" onClick={() => go({ name: "worth" })}>
-          <span className="grow">
-            <small>{zd.status === "reached" ? "Net worth" : "Zero Day, when you're worth more than you owe"}</small>
-            <span className="serif" style={{ fontSize: 28 }}>
-              {zd.status === "reached" ? fmt(zd.netWorth) : zd.status === "projected" ? monthName(zd.month!) : "Not at this pace yet"}
-            </span>
-          </span>
-          <Ico name="chev" />
-        </button>
-      )}
-
-      {!empty && (() => {
-        const next = upcoming(m).slice(0, 2);
-        return (
-          <section>
-            <div className="ow-section-title"><span>Coming up</span></div>
-            {next.length === 0 && <p className="muted" style={{ padding: "8px 0" }}>Nothing in the next six weeks.</p>}
-            {next.map((e) => (
-              <button key={e.id} className="ow-row" onClick={() => go(e.target ?? { name: "calendar" })}>
-                <span className="l"><span>{e.title}</span><small>{new Date(e.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</small></span>
-                <Ico name="chev" />
-              </button>
-            ))}
-            <button className="ow-btn ghost block" style={{ marginTop: 12 }} onClick={() => go({ name: "calendar" })}>See the year</button>
+          <section className="ow-ask">
+            <div className="ow-section-title">
+              <span>One answer unlocks more</span>
+              {n > 1 && <span className="ow-dots" role="img" aria-label={`Question ${i + 1} of ${n}`}>{mf.questions.map((x, j) => <i key={x.code + (x.ref ?? "")} className={j === i ? "on" : ""} />)}</span>}
+            </div>
+            <Answer key={q.code + (q.ref ?? "")} q={q} m={m} />
+            {n > 1 && <button className="ow-later" onClick={() => setLater(later + 1)}>Ask me later</button>}
           </section>
         );
       })()}
 
-      {mf.questions.length > 0 && !mf.needsCheck && (
-        <section>
-          <div className="ow-section-title"><span>One answer unlocks more</span></div>
-          {mf.questions.map((q) => <Answer key={q.code + (q.ref ?? "")} q={q} m={m} />)}
-        </section>
-      )}
+      {!empty && (() => {
+        const tiles: { key: string; title: string; sub: string; cal?: string; to: Parameters<Go>[0]; warn?: boolean; big?: boolean }[] = [];
+        const rt = recurringTotals(profile);
+        if (rt.count || rt.stillCharging.length) {
+          const rose = profile.recurring.filter((x) => x.status === "active" && x.previousMonthly !== undefined && x.previousMonthly < x.monthly).length;
+          tiles.push({
+            key: "subs",
+            title: rt.stillCharging.length ? `${rt.stillCharging[0].name} charged you after you cancelled` : "Subscriptions",
+            sub: rt.stillCharging.length ? "Get it back" : `${fmt(rt.monthly)} a month on ${rt.count} recurring ${rt.count === 1 ? "charge" : "charges"}${rose ? `, ${rose} went up` : ""}`,
+            to: { name: "subscriptions" },
+            warn: rt.stillCharging.length > 0,
+          });
+        }
+        const f = profile.forgotten;
+        const started = f.places.length + f.employers.length > 0;
+        if (!started || mf.searches.length) {
+          const n = mf.searches.length;
+          tiles.push({ key: "forgotten", title: "Forgotten money", sub: started ? `${n} ${n === 1 ? "search" : "searches"} to run` : "Look for money in your name", to: { name: "forgotten" } });
+        }
+        const next = upcoming(m)[0];
+        tiles.push({
+          key: "cal",
+          title: "Coming up",
+          sub: next ? `${new Date(next.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}: ${next.title}` : "Nothing in the next six weeks",
+          to: { name: "calendar" },
+        });
+        if (zd.status !== "need_history" && !mf.needsCheck)
+          tiles.push({
+            key: "zd",
+            title: zd.status === "reached" ? "Net worth" : "Zero Day",
+            sub: zd.status === "reached" ? fmt(zd.netWorth) : zd.status === "projected" ? monthName(zd.month!) : "Not at this pace yet",
+            to: { name: "worth" },
+            big: true,
+          });
+        if (recap && recap.change !== undefined)
+          tiles.push({
+            key: "recap",
+            title: `${monthName(recap.month).split(" ")[0]} recap`,
+            sub: `Net worth ${recap.change >= 0 ? "up" : "down"} ${fmt(Math.abs(recap.change))}${recap.bestYet ? ", best yet" : ""}`,
+            to: { name: "recap", month: recap.month },
+          });
+        return (
+          <section className="ow-tiles">
+            {tiles.map((t) => (
+              <button key={t.key} className={`ow-tile ${t.warn ? "warn" : ""}`} onClick={() => go(t.to)}>
+                <span className="t">{t.title}</span>
+                {t.big ? <span className="serif tab" style={{ fontSize: 24, lineHeight: 1.05 }}>{t.sub}</span> : <small className="tab">{t.sub}</small>}
+              </button>
+            ))}
+          </section>
+        );
+      })()}
 
       {(rest.length > 0 || mf.captured.length > 0) && (
         <section>
-          {rest.length > 0 && <div className="ow-section-title"><span>Also waiting</span></div>}
-          {rest.map((o) => (
+          {!all && (
+            <button className="ow-link-card" onClick={() => setAll(true)} aria-expanded={false}>
+              <span className="grow" style={{ minWidth: 0 }}>
+                <span style={{ fontWeight: 500 }}>
+                  {rest.length > 0 ? `${rest.length} more ${rest.length === 1 ? "move" : "moves"} waiting` : `${mf.captured.length} captured`}
+                </span>
+                <small className="ow-ellipsis">{rest.length > 0 ? rest.map((o) => o.title).join(" · ") : "See what you've done"}</small>
+              </span>
+              {restYearly > 0 && <span className="tab" style={{ fontWeight: 600 }}>+{fmt(restYearly)}</span>}
+              <Ico name="chev" />
+            </button>
+          )}
+          {all && rest.length > 0 && <div className="ow-section-title"><span>Also waiting</span></div>}
+          {all && rest.map((o) => (
             <button key={o.key} className="ow-row" onClick={() => go({ name: "move", key: o.key })}>
-              <span className="l"><span>{o.title}</span><small>{o.held ? "Once your month balances" : o.effort}</small></span>
+              <span className="l"><span>{o.title}</span><small>{o.held ? "Once your month balances" : o.effort}{o.cadence === "one_time" ? " · once" : ""}</small></span>
               <span className="r tab">+{fmt(o.amount)}</span>
             </button>
           ))}
-          {mf.captured.length > 0 && <div className="ow-section-title" style={{ paddingTop: 20 }}><span>Captured</span></div>}
-          {mf.captured.map((o) => (
+          {all && mf.captured.length > 0 && <div className="ow-section-title" style={{ paddingTop: 20 }}><span>Captured</span></div>}
+          {all && mf.captured.map((o) => (
             <div key={o.key} className="ow-row">
               <span className="check"><span style={{ color: "var(--accent)" }}><Ico name="check" stroke={2.2} /></span>{o.title}</span>
               <span className="r soft tab">{fmt(o.amount)}</span>

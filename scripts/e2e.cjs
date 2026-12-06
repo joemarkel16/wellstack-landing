@@ -69,15 +69,15 @@ async function lockVault(page) {
   // make two more edits => v3, v4
   await page.getByRole('button', { name: /^You:/ }).click();
   await page.getByRole('button', { name: /Your numbers/ }).click();
-  await page.getByLabel('Monthly take-home pay').fill('5500');
+  await page.getByLabel('Monthly take-home pay').fill('3850');
   await page.waitForTimeout(300);
   await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
-  await page.getByLabel('Monthly take-home pay').fill('5600');
+  await page.getByLabel('Monthly take-home pay').fill('3950');
   await page.waitForTimeout(300);
   await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
   let db = JSON.parse(fs.readFileSync(DB, 'utf8'));
   log('server vault version now', db.users[0].vault.version);
-  log('plaintext on server?', /Rent|Groceries|Visa card|Student loan|Gym membership|5600|Tangerine|S1-/.test(fs.readFileSync(DB, 'utf8')));
+  log('plaintext on server?', /Rent|Groceries|Visa card|Student loan|Gym membership|3950|Tangerine|S1-/.test(fs.readFileSync(DB, 'utf8')));
   log('localStorage keys on device:', await page.evaluate(() => Object.keys(localStorage)));
 
   // Account linking: connect a sandbox institution; balances arrive sealed to this device.

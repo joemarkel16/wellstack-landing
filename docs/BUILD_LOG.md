@@ -552,3 +552,19 @@ Added a last step to the concierge session: after the top three actions, show fi
 yearly recap) and ask which they'd open first. New tracker column `first_feature`; the scorer
 tallies it, lists missing and unrecognised answers, and has a test. Read it with the
 questions-by-tag count: together they decide what comes after the core.
+
+## Slimmer Home
+
+Home went from about 2.8 phone screens to 1.6 with the sample numbers. Nothing was removed,
+only folded:
+- The open questions come one at a time, with dots for how many are left and "Ask me later".
+- Subscriptions, forgotten money, the next calendar item, Zero Day and the monthly recap are
+  now compact tiles instead of full-width cards and a "Coming up" list.
+- "Also waiting" and "Captured" fold into one row ("3 more moves waiting · +$1,404") that
+  opens the full list. Captured money still shows in the hero bar.
+- Kept as they were: the hero, this week's move, the check card, the free-help card, the
+  weekly rhythm and the job-change card.
+
+The end-to-end test typed a $5,600 monthly take-home against $62,000 gross; the input check
+added in the edge-case fixes rightly held every move, which broke the forgotten-money step.
+It now uses realistic numbers ($3,850, then $3,950) and passes in full.

@@ -363,3 +363,19 @@ a.ow-btn { text-decoration: none; }
 .ow-inv-cat ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .ow-inv-cat li { display: flex; gap: 8px; align-items: baseline; }
 .ow-inv-fee { margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
+
+/* ---------- slim Home: one question at a time, compact tiles ---------- */
+.ow-ask { display: flex; flex-direction: column; }
+.ow-ask .ow-answer { border-bottom: 0; padding-top: 4px; }
+.ow-dots { display: inline-flex; gap: 5px; align-items: center; }
+.ow-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line-2); }
+.ow-dots i.on { background: var(--accent); }
+.ow-later { align-self: flex-start; background: none; border: 0; padding: 4px 0; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.ow-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ow-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 20px; background: var(--ink-2); border: 1px solid var(--line); text-align: left; min-width: 0; }
+.ow-tile .t { font-weight: 500; }
+.ow-tile small { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ow-tile.warn { border-color: rgba(242, 196, 141, 0.4); }
+.ow-tile.warn .t { color: var(--warn); }
+.ow-ellipsis { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ow-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
