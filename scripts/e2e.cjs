@@ -122,6 +122,20 @@ async function lockVault(page) {
   const afterForgotten = fs.readFileSync(DB, 'utf8');
   log('forgotten money in plaintext on server?', /Ohio|212\.4|F7:/.test(afterForgotten));
 
+  // Pay stub: read on the device (pasted text here; PDFs use the same parser); only the numbers
+  // the user accepts go into the vault, encrypted.
+  await page.getByRole('navigation').getByRole('button', { name: 'Found' }).click();
+  await page.getByRole('button', { name: /Read a pay stub/ }).click();
+  await page.getByRole('button', { name: 'Paste the text instead' }).click();
+  await page.getByLabel('Pay stub text').fill('Northwind Logistics Inc\nPay frequency: Biweekly\nGross Pay 2,384.62 54,846.26\n401K 71.54 1,645.42\nNet Pay 1,795.25 41,290.75');
+  await page.getByRole('button', { name: 'Read it' }).click();
+  await page.getByText("Here's what we read").waitFor({ timeout: 10000 });
+  log('pay stub yearly pay read:', await page.getByLabel('Yearly pay before tax').inputValue());
+  await page.getByRole('button', { name: 'Looks right, use these' }).click();
+  await page.waitForTimeout(300);
+  await page.locator('.ow[data-save="saved"]').waitFor({ state: 'attached', timeout: 15000 });
+  log('pay stub in plaintext on server?', /Northwind|2,384\.62|1795\.25|1,795\.25/.test(fs.readFileSync(DB, 'utf8')));
+
   // Changing jobs: the old and new employer, an FSA balance at stake; all of it stays in the vault.
   await page.getByRole('navigation').getByRole('button', { name: 'Found' }).click();
   await page.getByRole('button', { name: /^You:/ }).click();

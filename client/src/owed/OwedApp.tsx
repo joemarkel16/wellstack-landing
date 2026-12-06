@@ -1,3 +1,4 @@
+import { Decode } from "./Decode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession, useVault } from "../state/session";
 import { Accounts } from "./Accounts";
@@ -33,6 +34,7 @@ export type Route =
   | { name: "pro" }
   | { name: "invest" }
   | { name: "onboarding" }
+  | { name: "decode" }
   | { name: "you"; panel?: Panel };
 export type Go = (r: Route) => void;
 
@@ -91,6 +93,7 @@ export function OwedApp() {
       case "jobchange": return <JobChange m={m} go={go} toast={setToast} />;
       case "year": return <Receipt m={m} username={username} />;
       case "onboarding": return <Onboarding m={m} go={go} />;
+      case "decode": return <Decode m={m} go={go} toast={setToast} />;
       case "you": return <You m={m} go={go} panel={route.panel} accent={accent} setAccent={setAccent} />;
     }
   })();

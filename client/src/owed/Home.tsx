@@ -186,6 +186,7 @@ export function Home({ m, go, username, syncNote }: { m: Model; go: Go; username
 
       {!empty && (() => {
         const tiles: { key: string; title: string; sub: string; cal?: string; to: Parameters<Go>[0]; warn?: boolean; big?: boolean }[] = [];
+        tiles.push({ key: "decode", title: "Read a pay stub", sub: "Fill in your numbers from the PDF", to: { name: "decode" } });
         const rt = recurringTotals(profile);
         if (rt.count || rt.stillCharging.length) {
           const rose = profile.recurring.filter((x) => x.status === "active" && x.previousMonthly !== undefined && x.previousMonthly < x.monthly).length;

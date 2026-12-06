@@ -379,3 +379,14 @@ a.ow-btn { text-decoration: none; }
 .ow-tile.warn .t { color: var(--warn); }
 .ow-ellipsis { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ow-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* ---------- document reader ---------- */
+.ow-fact { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ow-fact .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ow-fact .row { display: flex; gap: 10px; align-items: center; }
+.ow-fact .row .ow-input { flex: 1; min-width: 0; }
+.ow-fact small { font-size: 13px; overflow-wrap: anywhere; }
+.ow-tag { font-size: 12px; font-weight: 500; padding: 3px 8px; border-radius: 999px; background: rgba(159, 232, 196, 0.12); color: var(--accent); white-space: nowrap; }
+.ow-tag.check { background: rgba(242, 196, 141, 0.14); color: var(--warn); }
+.ow-use { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--soft); white-space: nowrap; }
+.ow-use input { accent-color: var(--accent); width: 18px; height: 18px; }

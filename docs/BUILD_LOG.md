@@ -568,3 +568,30 @@ only folded:
 The end-to-end test typed a $5,600 monthly take-home against $62,000 gross; the input check
 added in the edge-case fixes rightly held every move, which broke the forgotten-money step.
 It now uses realistic numbers ($3,850, then $3,950) and passes in full.
+
+## Pay stub reader
+
+"Read a pay stub" on Home: pick the PDF from a payroll site, or paste its text. The PDF is
+read in the browser with pdf.js (loaded only when a file is picked); nothing is uploaded. The
+parser (engine/payStub.ts) looks for labels, not positions: gross and net pay, the 401(k)
+deferral (pre-tax and Roth added together), the employer's 401(k) and HSA lines, HSA and FSA
+deductions, and the pay frequency (stated, or worked out from the period dates). From those it
+works out yearly pay, monthly take-home, the contribution rate and the employer HSA deposit.
+
+The review screen shows each number with the line it came from, "Read" or "Worked out", and
+what Owed has now; the user can edit or untick each one, and sees which moves change before
+saving. Overtime, bonus or commission on the stub is flagged, since that period isn't typical.
+
+Honesty fix found while testing: a stub that shows an HSA already open closed the HSA move, and
+the app then counted its $500 as captured. Saving a stub now drops the log entry for any move
+the stub shows was already in place, so only money the user acted on counts. Tested
+(payStub.test.ts) and checked in the browser.
+
+Also fixed: the build's integrity hashes were computed before Vite finished rewriting the main
+script, so adding a lazily loaded module made the browser refuse the app. Hashes are now taken
+from the files as written. The end-to-end test gains a pay-stub step and checks that nothing
+from the stub reaches the server in readable form.
+
+Tested on four synthetic stubs written in common payroll layouts, not real ones. Photos and
+scanned PDFs aren't read yet (no text layer); that needs on-device OCR and a security-policy
+change for WebAssembly.
